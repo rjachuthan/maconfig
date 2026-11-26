@@ -371,8 +371,8 @@ export default class Spaces extends View {
     // Claude Code's status line also says when it last replied (lastAt).
     try { this.lastWork = JSON.parse(localStorage.getItem("agents.lastWork") ?? "{}"); } catch { this.lastWork = {}; }
     this.wasWorking = {};
-    // Agents whose sub-agents are shown (folded by default).
-    try { this.subsOpen = new Set(JSON.parse(localStorage.getItem("agents.subsOpen") ?? "[]")); } catch { this.subsOpen = new Set(); }
+    // Local change (maconfig): agents whose sub-agents you folded (shown by default).
+    try { this.subsFolded = new Set(JSON.parse(localStorage.getItem("agents.subsFolded") ?? "[]")); } catch { this.subsFolded = new Set(); }
     // The filter at the top (filterBar): null shows everything, else only agents
     // in that state (FILTERS) and the spaces they're in.
     try { this.filter = localStorage.getItem("agents.filter") || null; } catch { this.filter = null; }
@@ -823,7 +823,7 @@ export default class Spaces extends View {
   // click shows or hides them (subRows); hovered, in words.
   subsChip(a, p, t) {
     const id = `subs-${a.address}`;
-    const chevron = () => svg(`mods/workspace-chrome/chevron-${this.subsOpen.has(a?.address) ? "down" : "right"}.svg`).size(8);
+    const chevron = () => svg(`mods/workspace-chrome/chevron-${this.subsFolded.has(a?.address) ? "right" : "down"}.svg`).size(8);
     // White (the theme's text colour) on a faint wash of it.
     const fg = t.foreground, wash = (a) => (/^#[0-9a-f]{6}$/i.test(fg) ? fg + a : t.raised);
     const chip = () => h_flex().h(16).px(4).gap(3).items_center().rounded(4).text_size(10.5).text_color(fg);
@@ -838,11 +838,11 @@ export default class Spaces extends View {
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => {
         cx.stop_propagation();
-        this.subsOpen.has(a.address) ? this.subsOpen.delete(a.address) : this.subsOpen.add(a.address);
-        localStorage.setItem("agents.subsOpen", JSON.stringify([...this.subsOpen]));
+        this.subsFolded.has(a.address) ? this.subsFolded.delete(a.address) : this.subsFolded.add(a.address);
+        localStorage.setItem("agents.subsFolded", JSON.stringify([...this.subsFolded]));
         cx.notify();
       })
-      // Brighter while its row is hovered (a click anywhere on the row folds it too).
+      // Brighter while its row is hovered (only a click on the chip folds them).
       .child(chip().bg(wash(this.hoverTerm === p.pane ? "29" : "1a"))
         .when(compact, (el) => el.child(String(n.agents + n.inner + n.processes + n.crons)))
         .when(!compact && n.agents > 0, (el) => el.child(svg(BOT).size(10).flex_none()).child(String(n.agents)))
@@ -1060,12 +1060,7 @@ export default class Spaces extends View {
           if (e.click_count === 2) return this.renamePane(p, a, tab);
           this.sel.clear();
           this.anchor = `p:${p.pane}`;
-          // An agent with things under it: a click shows or hides them too (as its chip does).
-          if (a && this.subCount(a) > 0) {
-            this.subsOpen.has(a.address) ? this.subsOpen.delete(a.address) : this.subsOpen.add(a.address);
-            localStorage.setItem("agents.subsOpen", JSON.stringify([...this.subsOpen]));
-            cx.notify();
-          }
+          // Local change (maconfig): a click on the row only focuses it; its chip folds what is under it.
           if (!space.active) run("space.select", { id: space.id });
           run("pane.focus", { pane: p.pane });
         })
@@ -1099,7 +1094,7 @@ export default class Spaces extends View {
               .children(dotted([div().text_color(this.tagWhere?.color ?? t.dim).child(this.tagWhere?.folder ?? ""), this.tagWhere?.machine && div().child(this.tagWhere.machine)].filter(Boolean))))))
         .when(Boolean(info) && !two, (el) => el.child(this.agentDetails(info, t, a, p, opt)));
       // Its sub-agents nested under it (subRows), unless folded.
-      return [row, ...(a && this.subsOpen.has(a.address) ? this.subRows(a, p, t, indent) : [])];
+      return [row, ...(a && !this.subsFolded.has(a.address) ? this.subRows(a, p, t, indent) : [])];
     });
   }
 
