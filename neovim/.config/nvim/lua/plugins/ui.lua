@@ -436,7 +436,13 @@ return {
         },
       },
 
-      picker = { enabled = true },
+      picker = {
+        enabled = true,
+        sources = {
+          -- Show dotfiles and git-ignored files in the sidebar explorer.
+          explorer = { hidden = true, ignored = true },
+        },
+      },
       explorer = { enabled = true },
 
       statuscolumn = { enabled = true },

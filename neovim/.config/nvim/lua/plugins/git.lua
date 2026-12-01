@@ -79,8 +79,8 @@ return {
     "folke/snacks.nvim",
     keys = {
       { "<leader>gb", git_branches, desc = "Git branches" },
-      { "<leader>gp", function() git_async({ "push" }, "Pushing") end, desc = "Git push" },
-      { "<leader>gP", function() git_async({ "pull" }, "Pulling") end, desc = "Git pull" },
+      { "<leader>gP", function() git_async({ "push" }, "Pushing") end, desc = "Git push" },
+      { "<leader>gp", function() git_async({ "pull" }, "Pulling") end, desc = "Git pull" },
       -- Every uncommitted hunk in the repo, one entry each with a diff
       -- preview -- the quick way to review what an agent just changed.
       { "<leader>gH", function() Snacks.picker.git_diff() end, desc = "Changed hunks (picker)" },
