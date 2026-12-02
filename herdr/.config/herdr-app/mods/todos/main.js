@@ -11,7 +11,7 @@
 // Shown: today's date; a chip per project with open to-dos (its colour, as the
 // sidebar's: a hash of its folder's name) and "All"; one list, the project
 // you're in first, then by due time; each to-do with its project and when it's
-// due (red once past); "Done today". Adding: to the project you're in, or
+// due (red once past), and its number as `todo` lists it; "Done today". Adding: to the project you're in, or
 // "#name" for another; "@today" / "@fri" / "@nextweek" / "@in2h" / "@12nov" / "@4/11"
 // (day and month in the computer's order; every form is listed above readWhen), with a time
 // ("@14:30", "@fri 9am") or not. A circle ticks; double-click edits; × deletes.
@@ -1008,6 +1008,8 @@ export default class Todos extends View {
         .when(on, (el) => el.bg(t.accent + "38")).hover((s) => s.bg(on ? t.accent + "38" : t.hover))
         .on_click((e, cx) => { if (multi(e) && !editing && this.filter) this.pick(x, e, cx); })
         .on_hover((on, cx) => { this.hover = on ? key : this.hover === key ? null : this.hover; cx.notify(); })
+        // Its number, as `todo` counts it (the list file's order, done ones too).
+        .child(div().min_w(18).flex_none().text_right().text_size(11).text_color(t.dim).child(String(x.i + 1)))
         .child(div().id(`tick-${key}`).size(14).flex_none().rounded(7).border(1.5).cursor_pointer().border_color(c)
           .when(x.done, (el) => el.bg(c).flex().items_center().justify_center().child(svg("mods/workspace-chrome/check.svg").size(9).text_color(t.background)))
           .on_click((e, cx) => {
