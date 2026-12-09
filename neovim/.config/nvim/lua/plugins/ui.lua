@@ -553,6 +553,37 @@ return {
   },
 
   {
+    -- Show breadcrumbs in the winbar (symbols from LSP, treesitter and the
+    -- file path). You can click each part to open a menu.
+    "Bekaboo/dropbar.nvim",
+    event = { "BufReadPost", "BufNewFile" },
+    keys = {
+      {
+        "<leader>;",
+        function()
+          require("dropbar.api").pick()
+        end,
+        desc = "Pick symbol in winbar",
+      },
+      {
+        "[;",
+        function()
+          require("dropbar.api").goto_context_start()
+        end,
+        desc = "Start of current context",
+      },
+      {
+        "];",
+        function()
+          require("dropbar.api").select_next_context()
+        end,
+        desc = "Select next context",
+      },
+    },
+    opts = {},
+  },
+
+  {
     "akinsho/bufferline.nvim",
     event = "VeryLazy",
     keys = {
