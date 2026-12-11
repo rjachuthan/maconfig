@@ -42,7 +42,6 @@ stow -t "$HOME" <package>   # e.g. stow -t "$HOME" tmux
 | `zsh`          | `~/.config/zsh`, `~/.local/bin` | Shell config, `tmux-sessionizer`, `migrate.sh`  |
 | `qutebrowser`  | `~/.qutebrowser`                | Keyboard-driven browser                         |
 | `ipython`      | `~/.ipython`                    | Databricks profile startup script               |
-| `claude`       | `~/.claude`                     | Claude Code status line (`statusline.js`)       |
 | `pi`           | `~/.pi/agent`                   | Pi agent settings, extensions, theme, skills    |
 | `powershell`   | `~/Documents/PowerShell`        | Windows profile and Oh My Posh theme            |
 
