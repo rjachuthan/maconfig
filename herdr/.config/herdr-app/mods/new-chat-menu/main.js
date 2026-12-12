@@ -108,13 +108,15 @@ const ago = (secs) => {
   return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
 };
 
+// Local change (maconfig): "g" and a tab before a git repo, a tab alone before
+// a folder only Claude Code has worked in; each folder once.
 const FOLDERS = `{
-  find "$HOME" -maxdepth 3 \\( -path "$HOME/.*" -o -name node_modules \\) -prune -o -name .git -print 2>/dev/null | sed 's#/[^/]*$##'
+  find "$HOME" -maxdepth 3 \\( -path "$HOME/.*" -o -name node_modules \\) -prune -o -name .git -print 2>/dev/null | sed 's#/[^/]*$##; s#^#g#'
   for d in "$HOME"/.claude/projects/*/; do
     f=$(ls -t "$d"*.jsonl 2>/dev/null | head -n 1); [ -n "$f" ] || continue
-    grep -m 1 -o '"cwd":"[^"]*"' "$f" | cut -d '"' -f 4
+    printf 'c%s\\n' "$(grep -m 1 -o '"cwd":"[^"]*"' "$f" | cut -d '"' -f 4)"
   done
-} | while read -r d; do [ -d "$d" ] && echo "$d"; done | sort -u`;
+} | while read -r l; do d=\${l#?}; [ -d "$d" ] && printf '%s\\t%s\\n' "\${l%"$d"}" "$d"; done | sort -t "$(printf '\\t')" -k2,2 -k1,1r | awk -F '\\t' '!seen[$2]++ { print ($1 == "g" ? "g" : "") "\\t" $2 }'`;
 
 // Git and agent folders not in the sidebar: never listed, or unpinned by hand.
 // Pinned or auto-listed ones are already there, and so is any with a space open.
@@ -127,13 +129,25 @@ async function scanFolders(machine = null) {
   const mine = machine ? shared("projects.on")?.[machine] ?? {} : null;
   // The Projects folder itself (agent-sidebar's, shared) only holds spaces.
   const code = new Set(machine ? [(shared("agent-sidebar.remoteLocations")?.[machine]?.projects ?? "~/Code").replace(/^~(?=\/|$)/, h)] : shared("projects.codeFolders") ?? [`${home()}/Code`]);
+  // Local change (maconfig): a folder is listed when it, or a project it is in,
+  // is on the list or has a space, or a terminal is open in it. A space's terminals can be
+  // in another folder than the one it was made for, so their folders count too.
   const listed = new Set([
     ...(machine ? [...(shared("projects.autoOn")?.[machine] ?? []).filter(d => !(mine.hidden ?? []).includes(d)), ...(mine.pinned ?? [])] : shared("projects.listed") ?? []),
     ...spaces().filter(s => (s.machine ?? null) === machine).map(s => norm(s.folder))]);
+  const tabs = new Set(spaces().filter(s => (s.machine ?? null) === machine).flatMap(s => (s.tabs ?? []).map(t => t.id)));
+  const busy = panes().filter(p => p.cwd && tabs.has(p.tab)).map(p => norm(p.cwd));
+  const lines = (r?.stdout ?? "").split("\n").filter(Boolean).map(l => l.split("\t"));
+  const found = lines.map(([, d]) => d), git = new Set(lines.filter(([g]) => g === "g").map(([, d]) => d));
+  // A folder Claude Code worked in inside a listed repo (nvim in a dotfiles
+  // repo) is part of it; a git repo is a project of its own wherever it is.
+  const repos = found.filter(d => d !== h && git.has(d) && listed.has(d));
+  const inside = (d) => (!git.has(d) && repos.some(l => d.startsWith(l + "/"))) || busy.some(c => c === d || c.startsWith(d + "/"));
   const off = new Set(machine ? [...(mine.hidden ?? []), ...(mine.unpinned ?? [])] : [...(shared("projects.hidden") ?? []), ...(shared("projects.unpinned") ?? [])]);
-  return (r?.stdout ?? "").split("\n").filter(Boolean)
-    .filter((d) => d !== h && !code.has(d) && !d.startsWith("/tmp/") && !listed.has(d))
-    .map((d) => ({ dir: d, unpinned: off.has(d) }));
+  const hidden = (d) => d.slice(h.length).split("/").some(part => part.startsWith("."));
+  return found
+    .filter((d) => d !== h && !code.has(d) && !d.startsWith("/tmp/") && !listed.has(d) && !hidden(d) && !inside(d))
+    .map((d) => ({ dir: d, git: git.has(d), unpinned: off.has(d) }));
 }
 
 // On the list for good, as the project menu's Pin does (also undoing an unpin).
@@ -148,8 +162,9 @@ function pin(folders, machine = null) {
   setShared("projects.unpinned", [...unpinned]);
 }
 
-// A folder (~ for home) and the folders directly in it, one per line.
-const SUBFOLDERS = 'case "$1" in "~") d=$HOME ;; "~/"*) d="$HOME/${1#"~/"}" ;; *) d=$1 ;; esac; printf "%s\\n" "$d"; for s in "$d"/*/; do [ -d "$s" ] && printf "%s\\n" "${s%/}"; done';
+// A folder (~ for home), then the folders directly in it, one per line: "g" and
+// a tab before a git repo, a tab alone before any other folder.
+const SUBFOLDERS = 'case "$1" in "~") d=$HOME ;; "~/"*) d="$HOME/${1#"~/"}" ;; *) d=$1 ;; esac; [ -d "$d" ] || exit 1; printf "%s\\n" "$d"; for s in "$d"/*/; do [ -d "$s" ] || continue; s=${s%/}; [ -e "$s/.git" ] && g=g || g=; printf "%s\\t%s\\n" "$g" "$s"; done';
 
 // Resuming on another computer: the agent's own command (models and their
 // servers are this computer's).
@@ -322,9 +337,12 @@ export default class NewMenu extends View {
       .on_key_down((e, cx) => {
         if (e.modifiers.control || e.modifiers.platform || e.modifiers.alt) return;
         if (e.key === "escape") {
-          if (this.list) { this.list = null; return cx.notify(); }
+          if (this.list) { this.closeList(); return cx.notify(); }
           return closeOverlay(p.overlay);
         }
+        // Local change (maconfig): 1-9 start an agent only from the menu itself,
+        // not while a list is open (typing a path there has digits in it).
+        if (this.list) return;
         const agent = /^[1-9]$/.test(e.key) ? installed[Number(e.key) - 1] : null;
         if (!agent) return;
         closeOverlay(p.overlay);
@@ -334,9 +352,18 @@ export default class NewMenu extends View {
       .when(this.list?.kind === "add", el => el.child(this.addList(t, cx)))
       .when(Boolean(shown), el => el.child(this.list?.kind === "models" ? this.modelList(shown, () => icon(shown)) : this.sessionList(shown, () => icon(shown), p.computer)))
       .when(!shown && !this.list, el => el.child(v_flex().flex_none()
-      .when(Boolean(p.folder), el => el.child(div().px(9).pt(4).pb(2).text_size(11).text_color(t.dim).child(`Open ${p.name}`)))
+      // Local change (maconfig): on the computer's +, adding a project comes
+      // first, at a fixed place: the rows under it load late and would move it.
+      .when(Boolean(p.computer), el => el
+        .child(heading("Add a project"))
+        .when(!this.machine, el => el.child(this.row("add-pick", svg("mods/workspace-chrome/folder-plus.svg").size(14), "Choose a folder\u2026", () => this.pickAndAdd())))
+        .child(this.opener("add", svg("mods/workspace-chrome/folder.svg").size(14).text_color(t.foreground), "Browse folders", "", (cx) => this.startAdd(cx)))
+        .child(this.opener("scan", svg("mods/workspace-chrome/search.svg").size(14).text_color(t.foreground), "Find projects", "", (cx) => this.scan(cx)))
+        .child(div().h(1).mx(4).my(5).bg(t.border))
+        .child(heading(`Start in ${p.name ?? "~"}`)))
+      .when(Boolean(p.folder) && !p.computer, el => el.child(div().px(9).pt(4).pb(2).text_size(11).text_color(t.dim).child(`Open ${p.name}`)))
       .child(this.row("terminal", svg("icons/shell.svg").size(14), "CLI", () => this.start(null), p.folder ? "" : shortcut("tab.new")))
-      .child(heading("Start an agent"))
+      .when(!p.computer, el => el.child(heading("Start an agent")))
       .child(v_flex().flex_none()
         .children(choices.map((a, i) => this.row(a.key, icon(a), a.name, () => this.start(a.run, a.name), a.installed ? (i < 9 ? String(i + 1) : "") : "not installed", a.installed,
           a.installed && this.modelsFor(a).length ? () => { this.list = { kind: "models", key: a.key }; } : null, this.agentPin(a))))
@@ -349,12 +376,7 @@ export default class NewMenu extends View {
         .child(div().h(1).mx(4).my(5).bg(t.border))
         .child(this.row("worktree", svg("mods/workspace-chrome/branch.svg").size(14), "New worktree…", () => openOverlay({ mod: "worktree", kind: "dialog", width: 460, height: 280, props: tree("new") }), "", Boolean(space || p.folder)))
         .child(this.row("worktree-open", svg("mods/workspace-chrome/branch.svg").size(14), "Open worktree\u2026", () => openOverlay({ mod: "worktree", kind: "dialog", width: 560, height: 480, props: tree("open") }), "", Boolean(space || p.folder))))
-      // Last, on the computer's +: Add spaces, by choosing a folder or by a scan
-      // for every git and agent folder not listed.
-      .when(Boolean(p.computer), el => el
-        .child(heading("Add spaces"))
-        .child(this.opener("add", svg("mods/workspace-chrome/folder-plus.svg").size(14).text_color(t.foreground), "Select manually", "", (cx) => this.startAdd(cx)))
-        .child(this.opener("scan", svg("mods/workspace-chrome/search.svg").size(14).text_color(t.foreground), "Scan", "", (cx) => this.scan(cx))))));
+      ));
   }
 
   // A row that opens a list in the menu (a submenu): count and a chevron at the end.
@@ -374,117 +396,143 @@ export default class NewMenu extends View {
     cx.spawn(async cx => { this.found = await scanFolders(this.machine); cx.notify(); });
   }
 
-  // Select manually: the folders in a folder (home to begin), listed as Scan
-  // lists what it finds (listHead, folderRow), each with a › to go into it and an
-  // Up row; the folder's path can be typed instead, and here Browse… picks one.
+  // Browse folders: the folders in a folder (home to begin). A click on a row
+  // goes into it; its Add (on hover) adds it. The path can be typed too, and
+  // the footer adds the folder shown.
   startAdd(cx) {
     this.list = { kind: "add" };
     this.pathInput = InputState.new({ value: "~", placeholder: "~/folder" });
     this.pathInput.on("change", (_e, cx) => this.browseTo(this.pathInput.value().trim() || "~", cx, false));
+    this.pathInput.focus();
     this.browseTo("~", cx);
   }
 
   // `dir` (~ for home) and the folders directly in it, here or there (SUBFOLDERS).
   browseTo(dir, cx, show = true) {
     dir = dir.replace(/(.)\/+$/, "$1");
+    if (!this.machine) dir = dir === home() ? "~" : dir.startsWith(home() + "/") ? `~${dir.slice(home().length)}` : dir;
     if (show) this.pathInput?.set_value(dir);
     this.browse = { dir, full: null, subs: null };
+    this.hoverDir = null;
     cx.notify();
     cx.spawn(async (cx) => {
       const r = await exec("sh", ["-c", SUBFOLDERS, "sh", dir], this.machine ? { on: this.machine } : {}).catch(() => null);
       if (this.browse?.dir !== dir) return; // moved on meanwhile
-      const lines = (r?.stdout ?? "").split("\n").filter(Boolean);
-      this.browse = { dir, full: r?.code === 0 ? lines[0] : null, subs: r?.code === 0 ? lines.slice(1) : [] };
+      const [full, ...rest] = r?.code === 0 ? (r.stdout ?? "").split("\n").filter(Boolean) : [];
+      const subs = rest.map((l) => { const [g, d] = l.split("\t"); return { dir: d, git: g === "g" }; })
+        // Git repos first, then the rest; each by name.
+        .sort((x, y) => (y.git - x.git) || x.dir.localeCompare(y.dir, undefined, { sensitivity: "base" }));
+      this.browse = { dir, full: full ?? null, subs };
       cx.notify();
     });
   }
 
-  // Select manually and Scan list folders the same way: a line saying what's
-  // listed with Pin all, then a row each with Open (as a space) and Pin (keeps
-  // it listed, then says Pinned); hovered, its path. In Select manually a click
-  // on the row goes into the folder (opening one takes its button, so going in
-  // never opens one by mistake); in Scan it opens it.
-  button(id, text, fn, strong = false) {
+  // Whether a folder is on the sidebar already: listed, pinned, or open as a space.
+  added(d) {
+    const m = this.machine;
+    const mine = m ? shared("projects.on")?.[m] ?? {} : null;
+    const on = m ? [...(shared("projects.autoOn")?.[m] ?? []), ...(mine.pinned ?? [])] : [...(shared("projects.listed") ?? []), ...(shared("projects.pinned") ?? [])];
+    return on.includes(d) || spaces().some((s) => (s.machine ?? null) === m && norm(s.folder) === d);
+  }
+
+  // Add: the folder stays on the sidebar (pinned) and opens as a space.
+  add(d) {
+    pin([d], this.machine);
+    openFolder(d, d.split("/").pop(), undefined, this.machine);
+  }
+  async pickAndAdd() {
+    const d = await pickFolder({ prompt: "Add project" });
+    if (d) this.add(norm(d));
+  }
+
+  // A small bordered button; `strong`: on (brighter text), `primary`: the main one (filled).
+  button(id, text, fn, strong = false, primary = false) {
     const t = theme();
-    return h_flex().id(id).h(20).px(6).flex_none().rounded(5).items_center().cursor_pointer()
-      .border(1).border_color(t.border).text_size(11).text_color(strong ? t.foreground : t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+    return h_flex().id(id).h(primary ? 24 : 20).px(primary ? 10 : 6).flex_none().rounded(5).items_center().cursor_pointer().text_size(11)
+      .border(1).border_color(primary ? t.solid : t.border).when(primary, (el) => el.bg(t.solid))
+      .text_color(primary ? t.solid_foreground : strong ? t.foreground : t.dim)
+      .when(!primary, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => { cx.stop_propagation(); fn(); cx.notify(); })
       .child(text);
   }
-  open(d) {
-    const o = props().overlay;
-    openFolder(d, d.split("/").pop(), undefined, this.machine);
-    closeOverlay(o);
-  }
-  openButton(id, d) {
-    return this.button(id, "Open", () => this.open(d));
-  }
-  pinButton(id, dirs, all = false) {
+  // What sits at a folder row's end: "Added" when it's on the sidebar, else an
+  // Add button while the pointer is on the row.
+  addTail(id, d) {
     const t = theme();
-    const pinned = new Set(this.machine ? shared("projects.on")?.[this.machine]?.pinned ?? [] : shared("projects.pinned") ?? []);
-    const done = dirs.length > 0 && dirs.every((d) => pinned.has(d));
-    return this.button(id, all ? (done ? "All pinned" : "Pin all") : done ? "Pinned" : "Pin", () => { if (!done) pin(dirs, this.machine); }, done);
+    if (this.added(d)) return div().flex_none().text_size(11).text_color(t.dim).child("Added");
+    if (this.hoverDir !== d) return div().flex_none();
+    return this.button(`${id}-add`, "Add", () => { this.add(d); closeOverlay(props().overlay); }, true);
   }
-  listHead(id, text, dirs) {
+  folderRow(id, d, { git = false, into = false, path = false } = {}) {
     const t = theme();
-    return h_flex().px(9).pt(8).pb(4).items_center()
-      .child(div().flex_1().text_size(11).text_color(t.dim).child(text))
-      .when(dirs.length > 1, (el) => el.child(this.pinButton(id, dirs, true)));
-  }
-  folderRow(id, d, into = false) {
-    const t = theme();
-    return h_flex().id(id).h(31).pl(9).pr(into ? 4 : 9).gap(6).rounded(7).items_center().flex_none().hover(s => s.bg(t.selected))
+    return h_flex().id(id).h(31).pl(9).pr(into ? 6 : 9).gap(8).rounded(7).items_center().flex_none().cursor_pointer().hover(s => s.bg(t.selected))
       .on_hover((on, cx) => { if (on) this.hoverDir = d; else if (this.hoverDir === d) this.hoverDir = null; cx.notify(); })
-      .on_click((_e, cx) => { if (into) return this.browseTo(d, cx); this.open(d); })
-      .child(svg("mods/workspace-chrome/folder.svg").size(13).flex_none().text_color(t.dim))
-      .child(div().flex_1().min_w(0).truncate().pl(4).child(d.split("/").pop()))
-      .child(div().flex_none().text_size(11).text_color(t.dim).child(this.hoverDir === d ? where(d) : ""))
-      .child(this.openButton(`${id}-open`, d))
-      .child(this.pinButton(`${id}-pin`, [d]))
-      .when(into, el => el.child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().ml(2).text_color(t.dim)));
+      .on_click((_e, cx) => {
+        if (into) return this.browseTo(d, cx);
+        if (!this.added(d)) this.add(d);
+        else openFolder(d, d.split("/").pop(), undefined, this.machine);
+        closeOverlay(props().overlay);
+      })
+      .child(svg(`mods/workspace-chrome/${git ? "branch" : "folder"}.svg`).size(13).flex_none().text_color(git ? t.foreground : t.dim))
+      .child(h_flex().flex_1().min_w(0).gap(8).items_center()
+        .child(div().flex_shrink(0).max_w_full().truncate().child(d.split("/").pop()))
+        .when(path, (el) => el.child(div().min_w(0).truncate().text_size(11).text_color(t.dim).child(where(d)))))
+      .child(this.addTail(id, d))
+      .when(into, el => el.child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
+  }
+  // A quiet line in a list: loading, empty or failed.
+  note(text) {
+    return div().px(9).py(8).text_color(theme().dim).child(text);
   }
 
   addList(t, cx) {
     const b = this.browse ?? { dir: "~", full: null, subs: null };
     const up = b.full && b.full !== "/" ? b.full.replace(/\/[^/]*$/, "") || "/" : null;
     const subs = b.subs ?? [];
-    // A row that moves around (the menu stays open), as the menu's own rows.
-    const nav = (id, icon, text, fn) => h_flex().id(id).h(31).px(9).gap(10).rounded(7).items_center().flex_none().text_color(t.dim)
-      .hover((s) => s.bg(t.selected).text_color(t.foreground)).on_click((_e, cx) => fn(cx))
-      .child(svg(`mods/workspace-chrome/${icon}.svg`).size(12).flex_none()).child(div().flex_1().min_w(0).truncate().child(text));
+    const square = (id, icon, tip, fn) => h_flex().id(id).size(26).flex_none().rounded(6).items_center().justify_center().cursor_pointer()
+      .border_1().border_color(t.input).text_color(t.dim).hover((s) => s.text_color(t.foreground).bg(t.hover))
+      .tooltip(tip).on_click((_e, cx) => fn(cx))
+      .child(svg(`mods/workspace-chrome/${icon}.svg`).size(12));
     return v_flex().flex_none()
-      .child(this.back("Select manually"))
-      // Where it is: typed, or (here) Browse….
-      .child(h_flex().px(4).pb(4).gap(6).items_center()
+      .child(this.back("Browse folders"))
+      // Where it is: up a folder, the path (typed or clicked to), and the system picker.
+      .child(h_flex().px(4).pb(6).gap(6).items_center()
+        .child(up ? square("add-up", "chevron-left", "Up one folder", (cx) => this.browseTo(up, cx)) : div().size(26).flex_none())
         .child(Input.new(this.pathInput).flex_1().h(26).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).text_size(12))
-        .when(!this.machine, (el) => el.child(h_flex().id("add-browse").h(26).px(8).flex_none().rounded(6).items_center().cursor_pointer()
-          .border_1().border_color(t.input).text_size(11.5).text_color(t.dim).hover((s) => s.text_color(t.foreground))
-          .on_click((_e, cx) => cx.spawn(async (cx) => { const d = await pickFolder({ prompt: "Choose a folder" }); if (d) this.browseTo(d.replace(/\/+$/, ""), cx); }))
-          .child("Browse\u2026"))))
-      .when(Boolean(up), (el) => el.child(nav("add-up", "chevron-left", "Up", (cx) => this.browseTo(up, cx))))
-      // The folder itself (not a row: its Open and Pin by its name), then what's in it.
-      .when(Boolean(b.full), (el) => el.child(h_flex().h(31).px(9).gap(6).items_center().flex_none()
-        .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`This folder: ${b.full === home() ? "~" : b.full.split("/").pop() || "/"}`))
-        .child(this.openButton("add-this-open", b.full))
-        .child(this.pinButton("add-this-pin", [b.full]))))
-      .when(b.subs === null, (el) => el.child(div().px(9).py(6).text_color(t.dim).child("Looking\u2026")))
-      .when(b.subs !== null && !b.full, (el) => el.child(div().px(9).py(6).text_color(t.dim).child("Not a folder")))
-      .when(subs.length > 0, (el) => el.child(this.listHead("add-pin-all", `${subs.length} folder${subs.length === 1 ? "" : "s"} in it`, subs)))
-      .child(v_flex().id(`add-list-${b.dir}`).flex_none().h(Math.min(subs.length, 12) * 31).overflow_y_scrollbar()
-        .children(subs.map((d) => this.folderRow(`add-${d}`, d, true))));
+        .when(!this.machine, (el) => el.child(square("add-browse", "folder", "Choose with the system picker", (cx) => cx.spawn(async (cx) => {
+          const d = await pickFolder({ prompt: "Choose" });
+          if (d) this.browseTo(d.replace(/(.)\/+$/, "$1"), cx);
+        })))))
+      // A fixed height, with its note inside: the popup keeps its size from folder to folder.
+      .child(v_flex().id(`add-list-${b.dir}`).flex_none().h(11 * 31).overflow_y_scrollbar()
+        .when(b.subs === null, (el) => el.child(this.note("Looking\u2026")))
+        .when(b.subs !== null && !b.full, (el) => el.child(this.note("No folder at this path")))
+        .when(Boolean(b.full) && subs.length === 0, (el) => el.child(this.note("No folders in here")))
+        .children(subs.map((x) => this.folderRow(`add-${x.dir}`, x.dir, { git: x.git, into: true }))))
+      // The folder shown, added as it is.
+      .child(div().h(1).mx(4).mt(5).bg(t.border))
+      .child(h_flex().h(34).px(9).pt(4).gap(8).items_center()
+        .child(div().flex_1())
+        .when(Boolean(b.full), (el) => el.child(this.added(b.full)
+          ? div().flex_none().text_size(11.5).text_color(t.dim).child("Added")
+          : this.button("add-this", "Add this folder", () => { this.add(b.full); closeOverlay(props().overlay); }, false, true))));
   }
 
-  // What the scan found (folders not on the list), as Select manually lists them.
+  // Find projects: git repos and agent folders that aren't on the sidebar. A
+  // click on one adds it; Add all keeps them all on the sidebar (none opens).
   scanList() {
     const t = theme(), found = this.found, dirs = (found ?? []).map((f) => f.dir);
+    const left = dirs.filter((d) => !this.added(d));
     return v_flex().flex_none()
-      .child(this.back("Scan"))
-      .when(found === null, el => el.child(div().px(9).py(6).text_color(t.dim).child("Scanning\u2026")))
-      .when(found?.length === 0, el => el.child(div().px(9).py(6).text_color(t.dim).child("They're all listed already")))
-      .when(found?.length > 0, el => el.child(this.listHead("scan-pin-all", `${dirs.length} folder${dirs.length === 1 ? "" : "s"} not listed`, dirs)))
-      .child(v_flex().id("scan-list").flex_none().h(Math.min(dirs.length, 15) * 31).overflow_y_scrollbar()
-        .children(dirs.map((d) => this.folderRow(`scan-${d}`, d))));
+      .child(this.back("Find projects"))
+      .when(found === null, el => el.child(this.note("Looking in your home folder…")))
+      .when(found?.length === 0, el => el.child(this.note("Every project is on the sidebar already")))
+      .when(found?.length > 0, el => el.child(h_flex().px(9).pt(2).pb(4).items_center()
+        .child(div().flex_1().text_size(11).text_color(t.dim).child(`${dirs.length} project${dirs.length === 1 ? "" : "s"} not on the sidebar`))
+        .when(left.length > 1, (el) => el.child(this.button("scan-add-all", "Add all", () => pin(left, this.machine))))))
+      .child(v_flex().id("scan-list").flex_none().h(Math.min(dirs.length, 14) * 31).overflow_y_scrollbar()
+        .children((found ?? []).map((f) => this.folderRow(`scan-${f.dir}`, f.dir, { git: f.git, path: true }))));
   }
 
   // The local models (Pi's list) an agent can run: only simple harnesses (Pi)
@@ -494,12 +542,19 @@ export default class NewMenu extends View {
     return SIMPLE.has(a.key) ? this.local : [];
   }
 
+  // Back to the menu, which takes the keys again.
+  closeList() {
+    this.list = null;
+    this.pathInput?.blur();
+    this.handle.focus();
+  }
+
   // A submenu's top: a Back row saying what's listed, then a line.
   back(text) {
     const t = theme();
     return v_flex().flex_none()
       .child(h_flex().id("back").h(31).px(9).gap(8).rounded(7).items_center().flex_none().text_color(t.dim).hover(s => s.bg(t.selected).text_color(t.foreground))
-        .on_click((_e, cx) => { this.list = null; cx.notify(); })
+        .on_click((_e, cx) => { this.closeList(); cx.notify(); })
         .child(svg("mods/workspace-chrome/chevron-left.svg").size(11).flex_none())
         .child(div().flex_1().child(text)))
       .child(div().h(1).mx(4).my(4).bg(t.border));

@@ -1654,6 +1654,8 @@ export default class Spaces extends View {
     const running = /^[^:]*: (.+) [-\u2014\u2013] \S+$/.exec(title);
     if (running) return running[1].trim();
     if (!title || title === shell || title.endsWith(` ${shell}`)) return null;
+    // Local change (maconfig): a new shell is titled by its terminal's id ("t8x") until it names itself.
+    if (/^t[0-9a-z]+$/.test(title)) return null;
     // "user@host:~/folder", as many shells title themselves (another computer's): names nothing.
     if (/^[^@\s]+@[^:\s]+:\S*$/.test(title)) return null;
     return title;
@@ -1881,10 +1883,10 @@ export default class Spaces extends View {
         })
         .when(collapsed, (el) => el.text_color(projects ? MARK[hue(name)] : t.foreground).child([...name][0]?.toUpperCase() ?? "?"))
         .when(!collapsed, (el) => el
-          .child(h_flex().flex_none().gap(6).items_center()
+          .child(h_flex().min_w(0).gap(6).items_center()
             .child(this.chevron(key, t, this.hasTerms(key)))
             .child(this.logo(name, t))
-            .child(div().flex_shrink(0).max_w(150).truncate().font_semibold().text_color(t.foreground).child(name)))
+            .child(div().min_w(0).truncate().font_semibold().text_color(t.foreground).child(name)))
           .when(Boolean(g?.web) && this.frame.options.github, (el) => el.child(this.ghLink(g, t)))
           .when(Boolean(g), (el) => el.children(this.counts(g, t, (cx) => this.showChanges({ name, folder: dir }, cx))))
           .child(this.tail(g, null, name, t, this.hoverSpace === key && dir))
@@ -1934,10 +1936,10 @@ export default class Spaces extends View {
             localStorage.setItem("agents.folded", JSON.stringify([...this.agentsFolded]));
             cx.notify();
           })
-          .child(h_flex().flex_none().gap(6).items_center()
+          .child(h_flex().min_w(0).gap(6).items_center()
             .child(this.chevron(key, t, true))
             .child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim))
-            .child(div().flex_shrink(0).max_w(150).truncate().text_color(t.foreground).child(name)))
+            .child(div().min_w(0).truncate().text_color(t.foreground).child(name)))
           // Its own files and commits; the repo's pull requests, issues and stars are on the space's row.
           .when(Boolean(g), (el) => el.children(this.counts({ ...g, slug: null }, t, (cx) => this.showChanges({ name, folder: dir }, cx))))
           .child(this.tail(g, true, name, t, this.hoverSpace === key && dir))
@@ -2032,8 +2034,13 @@ export default class Spaces extends View {
       })
       .on_mouse_down("right", () => (m ? this.folderMenu(dir, m) : this.rightClick(`c:${dir}`, () => this.folderMenu(dir))))
       .when(collapsed, el => el.child([...name][0]?.toUpperCase() ?? "?"))
+      // Local change (maconfig): lined up with the project rows (a fold slot, then its
+      // badge, faded: it has no space open).
       .when(!collapsed, el => (g => el
-        .child(div().flex_shrink(0).max_w(150).truncate().child(name))
+        .child(h_flex().min_w(0).gap(6).items_center()
+          .child(div().w(FOLD).flex_none())
+          .child(div().flex_none().opacity(0.55).child(this.logo(name, t)))
+          .child(div().min_w(0).truncate().child(name)))
         .when(Boolean(g?.web) && this.frame.options.github, el => el.child(this.ghLink(g, t)))
         .when(Boolean(g), el => el.children(this.counts(g, t, (cx) => this.showChanges({ name, folder: dir }, cx))))
         .child(this.tail(g, null, name, t, this.hoverSpace === key && dir))
@@ -2291,14 +2298,15 @@ export default class Spaces extends View {
       if (collapsed) return list.flatMap((r) => [...draw(r), ...(r === rows[homeAt] ? others() : [])]);
       const out = [];
       let cur = null;
-      const flush = () => { if (cur) out.push(cur.head, ...this.guide(t, cur.kids)); cur = null; };
+      // Other folders' rows go after ~'s group, its worktrees included (flushed
+      // at once, they would lose their guide and list flat).
+      const flush = () => { if (cur) out.push(cur.head, ...this.guide(t, cur.kids)); if (cur?.r === rows[homeAt]) out.push(...others()); cur = null; };
       for (const r of list) {
         const els = draw(r);
-        if (!els.length) continue;
+        if (!els.length) { if (r === rows[homeAt]) out.push(...others()); continue; }
         if (r.under && cur?.r.w.id === r.under) { cur.kids.push(els[0], ...this.guide(t, els.slice(1))); continue; }
         flush();
         cur = { r, head: els[0], kids: els.slice(1) };
-        if (r === rows[homeAt]) { flush(); out.push(...others()); }
       }
       flush();
       return out;
@@ -2333,6 +2341,7 @@ export default class Spaces extends View {
             .hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .on_click((_e, cx) => { cx.stop_propagation(); this.addHome(m); })
+            .tooltip(m ? `Add a project or start on ${m}` : "Add a project or start a chat")
             .child(svg("mods/workspace-chrome/plus.svg").size(12)))));
       const drawn = m ? [...(on || collapsed ? [] : this.sshRows(m, t)), ...drawCards(mine), ...busy(m)] : [...(homeAt < 0 ? others() : []), ...drawAll(mine)];
       const extra = on ? [] : m ? this.closedSection(t, collapsed, m) : closed();
@@ -2592,10 +2601,10 @@ export default class Spaces extends View {
         h_flex()
           .gap(9)
           .items_center()
-          .child(h_flex().flex_none().gap(6).items_center()
+          .child(h_flex().min_w(0).gap(6).items_center()
             .child(this.chevron(w.id, t, kids))
             .child(tree ? svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim) : this.logo(this.title(w), t))
-            .child(div().flex_shrink(0).max_w(150).truncate().text_color(fill).when(!tree, (el) => el.font_semibold()).child(this.title(w))))
+            .child(div().min_w(0).truncate().text_color(fill).when(!tree, (el) => el.font_semibold()).child(this.title(w))))
           .when(Boolean(g?.web) && !tree && this.frame.options.github, el => el.child(this.ghLink(g, t)))
           .when(Boolean(g), el => el.children(this.counts(g, t, (cx) => this.showChanges({ id: w.id }, cx))))
           .child(this.tail(g, tree, w.name, t, this.hoverSpace === w.id && w.folder))
