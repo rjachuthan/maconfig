@@ -5,7 +5,7 @@
 # the herdr TUI and the Herdr desktop app:
 #   ◐ working   ⚠ blocked (waiting on approval/question)   ✓ done (not yet seen)
 # Idle agents (finished and already viewed) are not counted; with nothing
-# active only the herdr logo shows. Click for a popup listing every agent
+# active the full pill is hidden. Click for a popup listing every agent
 # (idle ones too), grouped by TUI / Desktop, with its CLI logo from
 # assets/agents/; click a row to jump to it in the app it runs in (which
 # marks it seen).
@@ -43,7 +43,8 @@ sketchybar --add event herdr_update \
                  icon.color=$WHITE label.color=$WHITE \
                                                        \
            --add item herdr right \
-           --set herdr updates=on \
+           --set herdr drawing=off \
+                 updates=on \
                  update_freq=2 \
                  script="$HERDR_PLUGIN" \
                  click_script="$HERDR_PLUGIN click" \

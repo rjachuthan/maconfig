@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # Docker Module - Item Configuration
-# Right-side pill: [docker logo] [running container count]. Hidden while the
-# Docker daemon is not running. Click for a popup listing every running
+# Right-side pill: [docker logo] [running container count]. Hidden while no
+# container is running. Click for a popup listing every running
 # container with its published host ports; click a row with a port to open
 # it in the browser, or the header to bring Docker Desktop to the front.
 

@@ -14,7 +14,7 @@ NAME_MAX=30
 command -v docker >/dev/null 2>&1 || export PATH="/usr/local/bin:/opt/homebrew/bin:$PATH"
 
 # One running container per line, tab separated: name, ports, status.
-# Exits non-zero when the daemon is unreachable.
+# Prints nothing when the daemon is unreachable.
 list_containers() {
   docker ps --format '{{.Names}}\t{{.Ports}}\t{{.Status}}' 2>/dev/null | sort
 }
@@ -117,27 +117,24 @@ build_popup() {
 }
 
 update() {
-  local containers daemon=on
+  local containers
   containers=$(list_containers)
-  docker info >/dev/null 2>&1 || daemon=off
 
-  local key="$daemon|$containers"
-  [[ "$key" == "$(load_state docker_containers)" && "$SENDER" == "routine" ]] && return
-  save_state docker_containers "$key"
-
-  local drawing=$daemon
-  is_zen_mode && drawing=off
+  [[ "$containers" == "$(load_state docker_containers)" && "$SENDER" == "routine" ]] && return
+  save_state docker_containers "$containers"
 
   local count=0
   [[ -n "$containers" ]] && count=$(echo "$containers" | wc -l | tr -d ' ')
-  local color=$WHITE
-  (( count == 0 )) && color=$GREY
+
+  # Hide the pill when no container runs (or the daemon is down)
+  local drawing=on
+  (( count == 0 )) && drawing=off
+  is_zen_mode && drawing=off
 
   sketchybar --set docker drawing=$drawing label="$count" \
-                          icon.color=$color label.color=$color \
              --set gap.docker drawing=$drawing
 
-  if [[ "$daemon" == "off" ]]; then
+  if (( count == 0 )); then
     sketchybar --set docker popup.drawing=off
   elif [[ "$(query_item docker popup.drawing)" == "on" ]]; then
     build_popup "$containers"

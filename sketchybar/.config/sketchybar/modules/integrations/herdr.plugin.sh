@@ -191,12 +191,12 @@ update() {
   local n_done=$(echo "$agents" | jq '[.[] | select(.status == "done")] | length')
   local total=$((working + blocked + n_done))
 
-  # The logo is always shown; counts appear only when non-zero. With no
-  # counts the logo gets its own end padding so the pill stays balanced.
+  # Counts appear only when non-zero. With no counts the full pill is hidden.
   local on_off=(off on)
-  local logo_pad=0
-  (( total == 0 )) && logo_pad=2
-  sketchybar --set herdr          padding_right=$logo_pad \
+  local visible=${on_off[$((total > 0))]}
+  sketchybar --set herdr          drawing=$visible \
+             --set herdr.pill     drawing=$visible \
+             --set gap.herdr      drawing=$visible \
              --set herdr.working  drawing=${on_off[$((working > 0))]} label="$working" \
              --set herdr.blocked  drawing=${on_off[$((blocked > 0))]} label="$blocked" \
              --set herdr.done     drawing=${on_off[$((n_done > 0))]} label="$n_done"
@@ -211,7 +211,9 @@ update() {
              --set herdr.done label.padding_right=4
   [[ -n "$last" ]] && sketchybar --set "$last" label.padding_right=10
 
-  if [[ "$(query_item herdr popup.drawing)" == "on" ]]; then
+  if (( total == 0 )); then
+    sketchybar --set herdr popup.drawing=off
+  elif [[ "$(query_item herdr popup.drawing)" == "on" ]]; then
     build_popup "$agents"
   fi
 }
