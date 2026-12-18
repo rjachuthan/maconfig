@@ -171,3 +171,9 @@ run = 'layout floating'
 [[on-window-detected]]
 if.app-name-regex-substring = 'mpv'
 run = ['layout floating', 'exec-and-forget ~/.config/aerospace/center-window.sh mpv']
+
+# Obsidian Settings opens in its own window: float it, do not tile it
+[[on-window-detected]]
+if.app-id = 'md.obsidian'
+if.window-title-regex-substring = '^Settings - '
+run = 'layout floating'
