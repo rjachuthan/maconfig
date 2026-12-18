@@ -45,17 +45,22 @@ exec-on-workspace-change = ['/bin/bash', '-c',
 preset = 'qwerty'
 
 # Gaps configuration
+# All gaps are 5px. The SketchyBar bar is 38px high at y_offset 5 (bottom at
+# 43px), so the window top is at 48px from the top of the screen.
+# outer.top starts at the bottom of the macOS menu bar area: 38px on the
+# built-in display (notch area), 0px on displays without a notch.
+# outer.bottom is 1px less, because AeroSpace adds 1px at the bottom.
 [gaps]
-inner.horizontal = 10
-inner.vertical = 10
-outer.left = 10
-outer.bottom = 10
+inner.horizontal = 5
+inner.vertical = 5
+outer.left = 5
+outer.bottom = 4
 outer.top = [
-  { monitor.'dell' = 60 },
-  { monitor.'built-in retina display' = 20 },
-  20,
+  { monitor.'dell' = 48 },
+  { monitor.'built-in retina display' = 10 },
+  48,
 ]
-outer.right = 10
+outer.right = 5
 
 # Main binding mode
 [mode.main.binding]
