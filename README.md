@@ -35,6 +35,7 @@ stow -t "$HOME" <package>   # e.g. stow -t "$HOME" tmux
 | `alacritty`    | `~/.config/alacritty`           | Terminal                                        |
 | `kitty`        | `~/.config/kitty`               | Terminal                                        |
 | `tmux`         | `~/.config/tmux`                | Terminal multiplexer                            |
+| `rex`          | `~/.config/rex`                 | Terminal and multiplexer                        |
 | `herdr`        | `~/.config/herdr/config.toml`   | Terminal multiplexer for coding agents          |
 |                | `~/.config/herdr-app`           | Herdr app settings and Gentle Herdr layout      |
 | `neovim`       | `~/.config/nvim`                | Lua config using lazy.nvim                      |
@@ -93,6 +94,8 @@ Notes:
 - Some tools read from a different location on Windows. Neovim uses
   `$env:LOCALAPPDATA\nvim` rather than `~/.config/nvim`, so point the link
   there.
+- Rex reads `%AppData%\rex\init.lua` on Windows, so link `$env:APPDATA\rex`
+  to `rex\.config\rex`.
 - Link single files or subdirectories when the target directory also holds
   machine-local data (`auth.json`, `sessions/`, `models-store.json`), so those
   stay out of the repo.
