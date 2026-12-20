@@ -10,12 +10,32 @@ map("n", "<C-u>", "<C-u>zz", { desc = "Half page up" })
 map("n", "n", "nzzzv", { desc = "Next search result" })
 map("n", "N", "Nzzzv", { desc = "Prev search result" })
 
-map("n", "<C-h>", "<C-w>h", { desc = "Window left" })
--- Some terminal/multiplexer stacks (e.g. Warp inside herdr) deliver Ctrl-h as Ctrl+Backspace.
-map("n", "<C-BS>", "<C-w>h", { desc = "Window left" })
-map("n", "<C-j>", "<C-w>j", { desc = "Window down" })
-map("n", "<C-k>", "<C-w>k", { desc = "Window up" })
-map("n", "<C-l>", "<C-w>l", { desc = "Window right" })
+-- Move to the window in a direction. In Rex, when no window is in that
+-- direction, tell Rex to move to the next pane. Rex sends <C-hjkl> to Neovim
+-- (see ~/.config/rex/init.lua, action "smart_nav"), so this gives the same
+-- result as vim-tmux-navigator does in tmux.
+local rex_dirs = { h = "left", j = "down", k = "up", l = "right" }
+local function navigate(dir)
+  return function()
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd.wincmd(dir)
+    if vim.api.nvim_get_current_win() == win and vim.env.REX_BLOCK and vim.fn.executable("rex") == 1 then
+      vim.system({ "rex", "focus", rex_dirs[dir] })
+    end
+  end
+end
+
+-- tmux: vim-tmux-navigator (plugins/tools.lua) sets these keys.
+if vim.env.TMUX == nil then
+  map({ "n", "t" }, "<C-h>", navigate("h"), { desc = "Window left" })
+  -- Some terminal/multiplexer stacks (e.g. Warp inside herdr) deliver Ctrl-h as Ctrl+Backspace.
+  map({ "n", "t" }, "<C-BS>", navigate("h"), { desc = "Window left" })
+  map({ "n", "t" }, "<C-j>", navigate("j"), { desc = "Window down" })
+  map({ "n", "t" }, "<C-k>", navigate("k"), { desc = "Window up" })
+  map({ "n", "t" }, "<C-l>", navigate("l"), { desc = "Window right" })
+else
+  map("n", "<C-BS>", "<C-w>h", { desc = "Window left" })
+end
 
 map("n", "<C-Up>", "<cmd>resize +2<cr>", { desc = "Grow window height" })
 map("n", "<C-Down>", "<cmd>resize -2<cr>", { desc = "Shrink window height" })
@@ -71,14 +91,3 @@ map("n", "]w", diagnostic_goto(1, "WARN"), { desc = "Next warning" })
 map("n", "[w", diagnostic_goto(-1, "WARN"), { desc = "Prev warning" })
 
 map("t", "<esc><esc>", "<c-\\><c-n>", { desc = "Exit terminal mode" })
-
--- Terminal-mode <C-hjkl> window navigation is handled by vim-tmux-navigator
--- (see plugins/tools.lua) when inside tmux, so it can also cross into real
--- tmux panes. Fall back to plain window switching when tmux isn't present.
-if vim.env.TMUX == nil then
-  map("t", "<C-h>", "<cmd>wincmd h<cr>", { desc = "Window left" })
-  map("t", "<C-BS>", "<cmd>wincmd h<cr>", { desc = "Window left" }) -- Ctrl-h as seen via Warp + herdr
-  map("t", "<C-j>", "<cmd>wincmd j<cr>", { desc = "Window down" })
-  map("t", "<C-k>", "<cmd>wincmd k<cr>", { desc = "Window up" })
-  map("t", "<C-l>", "<cmd>wincmd l<cr>", { desc = "Window right" })
-end
