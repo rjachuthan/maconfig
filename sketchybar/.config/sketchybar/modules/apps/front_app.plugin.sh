@@ -9,7 +9,9 @@ source "$CONFIG_DIR/config.sh"
 
 app_logo() {
   case "$1" in
-    Herdr) echo "$CONFIG_DIR/assets/herdr.png" ;;
+    Herdr)          echo "$CONFIG_DIR/assets/herdr.png" ;;
+    "Hermes Agent") echo "$CONFIG_DIR/assets/hermes.png" ;;
+    Rex)            echo "$CONFIG_DIR/assets/rex.png" ;;
   esac
 }
 
