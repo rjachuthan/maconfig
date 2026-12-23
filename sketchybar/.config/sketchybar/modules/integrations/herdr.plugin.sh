@@ -20,7 +20,8 @@ HERDR_DESKTOP_APP="Herdr"
 # Max characters of an agent title in the popup
 TITLE_MAX=36
 # Per-agent logos: assets/agents/<agent>.png (herdr's agent id, e.g. claude,
-# copilot, codex, opencode, pi). Unknown agents fall back to the herdr logo.
+# copilot, codex, opencode, pi, hermes). Unknown agents fall back to the
+# herdr logo.
 AGENT_LOGO_DIR="$CONFIG_DIR/assets/agents"
 
 command -v herdr >/dev/null 2>&1 || export PATH="/opt/homebrew/bin:$PATH"
