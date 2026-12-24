@@ -151,14 +151,15 @@ See `skhd/.config/skhd/skhdrc` for the complete list.
 
 Modules live in `sketchybar/.config/sketchybar/modules/`, grouped by area:
 
-- **System:** battery, CPU, volume
+- **System:** battery, CPU, volume, Caffeine (click the cup to dim the screen)
 - **Apps:** front app
 - **Integrations:** weather, Homebrew updates
 - **Workspace:** Aerospace binding mode tag (orange outside the main mode)
 - **UI:** calendar, zen mode (`Alt + Shift + Z`)
 
 Colors are defined in `colors.sh` and SF Symbols glyphs in `icons.sh`.
-The native CPU helper in `native/` is built with `make`.
+The native helpers in `native/` (CPU, audio output, brightness) are built with
+`make`.
 
 ## Requirements
 

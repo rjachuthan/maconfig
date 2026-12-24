@@ -33,6 +33,7 @@ sketchybar/.config/sketchybar/utils/
 # Compiled native helper binary
 sketchybar/.config/sketchybar/native/helper
 sketchybar/.config/sketchybar/native/audio_output
+sketchybar/.config/sketchybar/native/brightness
 
 # Claude Code settings
 .claude/

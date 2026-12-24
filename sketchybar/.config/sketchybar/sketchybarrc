@@ -68,6 +68,7 @@ source "$MODULE_DIR/integrations/weather.item.sh"
 add_gap gap.weather
 source "$MODULE_DIR/system/battery.item.sh"
 source "$MODULE_DIR/system/volume.item.sh"
+source "$MODULE_DIR/system/caffeine.item.sh"
 add_gap gap.status
 source "$MODULE_DIR/system/cpu.item.sh"
 # Running Docker containers (hidden when none)
@@ -80,7 +81,7 @@ sketchybar --set gap.herdr drawing=off
 source "$MODULE_DIR/integrations/herdr.item.sh"
 
 # Group right-side items into matching pills
-sketchybar --add bracket status battery volume_icon \
+sketchybar --add bracket status battery volume_icon caffeine \
   --set status "${pill[@]}" \
   \
   --add bracket cpu cpu.user cpu.top \

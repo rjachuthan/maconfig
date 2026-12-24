@@ -60,7 +60,7 @@ cache_invalidate() {
 # Items (and brackets) hidden in zen mode. brew is handled separately because
 # it is only shown above its outdated-package threshold, docker because it is
 # only shown while a container is running.
-ZEN_ITEMS="weather gap.weather battery volume volume_icon status gap.status cpu cpu.top cpu.percent cpu.sys cpu.user"
+ZEN_ITEMS="weather gap.weather battery volume volume_icon caffeine status gap.status cpu cpu.top cpu.percent cpu.sys cpu.user"
 
 is_zen_mode() {
   [[ "$(load_state zen_mode off)" == "on" ]]
