@@ -104,8 +104,7 @@ function M.obsidian_vault()
     table.insert(candidates, home .. "/Documents/Obsidian")
     table.insert(candidates, (vim.env.USERPROFILE or home) .. "/OneDrive/Documents/Obsidian")
   else
-    table.insert(candidates, home .. "/Documents/Obsidian")
-    table.insert(candidates, home .. "/Obsidian")
+    table.insert(candidates, home .. "/Documents/Sync/ObsidianVault")
   end
   for _, path in ipairs(candidates) do
     if vim.fn.isdirectory(vim.fn.expand(path)) == 1 then
