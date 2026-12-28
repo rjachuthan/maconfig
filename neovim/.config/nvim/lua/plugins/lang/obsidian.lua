@@ -114,8 +114,11 @@ return {
         return tostring(os.time())
       end,
 
+      -- Do not rewrite frontmatter on save. The vault templates set the
+      -- properties (type, parent, tags). This function added id, aliases
+      -- and created, which the vault rules do not permit.
       frontmatter = {
-        enabled = true,
+        enabled = false,
         func = function(note)
           local out = {
             id = note.id,
