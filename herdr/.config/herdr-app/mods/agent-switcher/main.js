@@ -1,29 +1,26 @@
-// Cmd+Tab for agents: every agent in the sidebar (all spaces, this computer and
-// connected ones), most recently used first (agent-sidebar keeps that order: shared
-// "agent-sidebar.recentAgents"). Opened by agent-sidebar (key "agent-sidebar.switcher", Ctrl+Tab;
-// a Mac-style key remapper can send Cmd+Tab as Ctrl+Tab) on the agent before this one.
+// Cmd+Tab for agents: every agent (all spaces, this computer and connected
+// ones), most recently used first (shared "agent-switcher.recent"). Opened by
+// keys.json ("mod.open:agent-switcher") on the agent before this one.
 // While Ctrl is held, Ctrl+Tab / Ctrl+Shift+Tab move (keys.json's
 // "mod:agent-switcher"); letting go of Ctrl shows the picked agent. Enter and a
-// click do too; Esc closes it. agent-name.js is agent-sidebar's (copied: mods can't
-// import from each other).
+// click do too; Esc closes it.
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, spaces, panes, run, props, closeOverlay, theme, shared, setShared, nextCommand, home } from "herdr";
 import { agentTask } from "./agent-name.js";
 
-// The agents, most recent first; ones never focused after, in the sidebar's order.
-// The sidebar keeps that order (every focus); on its own, this switcher keeps
-// its own: the agent you're in when it opens, and each one it switches to.
+// The agents, most recent first; ones never focused after, in Herdr's order.
+// The switcher records the agent in focus when it opens, and each one it shows.
 const OWN = "agent-switcher.recent";
 function remember(address) {
-  if (!address || shared("agent-sidebar.recentAgents")) return;
+  if (!address) return;
   const live = new Set(agents().map((a) => a.address));
   setShared(OWN, [address, ...(shared(OWN) ?? []).filter((x) => x !== address && live.has(x))]);
 }
 function list() {
   remember(agents().find((a) => a.focused)?.address);
-  const recent = shared("agent-sidebar.recentAgents") ?? shared(OWN) ?? [];
+  const recent = shared(OWN) ?? [];
   const rank = (a) => { const i = recent.indexOf(a.address); return i < 0 ? recent.length : i; };
   return agents().map((a, i) => ({ a, i })).sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i).map((x) => x.a);
 }

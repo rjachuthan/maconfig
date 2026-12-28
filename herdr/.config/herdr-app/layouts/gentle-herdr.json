@@ -5,46 +5,82 @@
     {
       "id": "sidebar",
       "type": "column",
+      "size": {
+        "px": 268
+      },
+      "min": 44,
+      "max": 480,
+      "resizable": false,
       "children": [
         {
-          "id": "brand",
+          "id": "sidebar-top",
           "type": "block",
-          "content": {
-            "mod": "window-chrome"
-          },
           "size": {
             "px": 46
           },
-          "window_drag": true
+          "window_drag": true,
+          "content": {
+            "mod": "sheet-side",
+            "props": {
+              "part": "top"
+            }
+          }
         },
         {
-          "id": "agent-sidebar",
-          "type": "block",
-          "content": {
-            "mod": "agent-sidebar"
-          }
+          "id": "sidebar-lists",
+          "type": "column",
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent",
+            "active": "accent"
+          },
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "spaces"
+                }
+              }
+            },
+            {
+              "id": "agents",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 90,
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "agents"
+                }
+              }
+            }
+          ]
         },
         {
           "id": "sidebar-footer",
           "type": "block",
-          "content": {
-            "mod": "window-chrome",
-            "props": {
-              "footer": true
-            }
-          },
           "size": {
-            "px": 69
+            "px": 32
+          },
+          "content": {
+            "mod": "sheet-side",
+            "props": {
+              "part": "foot"
+            }
           }
         }
       ],
-      "size": {
-        "px": 421
-      },
-      "min": 44,
-      "max": 480,
-      "background": "chrome",
-      "resizable": false
+      "background": "chrome"
     },
     {
       "id": "work",

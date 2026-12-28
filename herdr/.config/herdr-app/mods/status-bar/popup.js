@@ -142,6 +142,6 @@ export class UsagePopup {
         .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => { closeOverlay(props().overlay); openUrl(PAGES[p.id][1]); })
         .child(div().flex_1().child(`Open usage on ${PAGES[p.id][0]}`))
-        .child(svg("mods/window-chrome/chevron-right.svg").size(13).text_color(t.dim)));
+        .child(svg("mods/status-bar/chevron-right.svg").size(13).text_color(t.dim)));
   }
 }

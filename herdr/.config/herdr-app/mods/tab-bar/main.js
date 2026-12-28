@@ -112,11 +112,11 @@ export default class Tabs extends View {
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
-      .when(Boolean(todos), el => el.child(panelButton("todos", "To-do", "mods/window-chrome/circle-check.svg")))
+      .when(Boolean(todos), el => el.child(panelButton("todos", "To-do", "mods/tab-bar/circle-check.svg")))
       // Hides or shows the whole right panel (cmd-shift-b too); reopening keeps its last child.
       .when(Boolean(panel), el => el.child(div().id("panel-toggle").size(26).ml(6).flex_none().flex().items_center().justify_center().rounded(6)
         .text_color(panel.hidden ? t.muted : t.foreground).hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
-        .on_click(() => run("layout.toggle", { id: "panel" })).child(svg("mods/window-chrome/panel-right.svg").size(16))))
+        .on_click(() => run("layout.toggle", { id: "panel" })).child(svg("mods/tab-bar/panel-right.svg").size(16))))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tab-bar/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/tab-bar/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/tab-bar/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));

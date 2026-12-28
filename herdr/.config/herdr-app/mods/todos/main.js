@@ -582,12 +582,11 @@ export default class Todos extends View {
   }
 
   // Sets agents up: the rule, the `todo` command and Claude Code's hook
-  // (setup.sh: this mod's own copy, else Agent sidebar Options').
+  // (this mod's setup.sh).
   setUpAgents(cx) {
     const mods = `${appHome().replace(/\\/g, "/")}/mods`;
     cx.spawn(async (cx) => {
-      let r = await exec("sh", [`${mods}/todos/setup.sh`, "todo", "on", mods]).catch(() => null);
-      if (r?.code === 127 || r == null || /No such file|can't open/i.test(r?.stderr ?? "")) r = await exec("sh", [`${mods}/sidebar-settings/setup.sh`, "todo", "on", mods]).catch(() => null);
+      const r = await exec("sh", [`${mods}/todos/setup.sh`, "todo", "on", mods]).catch(() => null);
       notify(r?.code === 0
         ? { title: "Agents can use the to-do lists", body: "New agents get the rule and the todo command (~/.local/bin).", level: "info" }
         : { title: "Couldn't set up agents", body: (r?.stderr ?? "").trim() || "Needs sh (Git Bash on Windows).", level: "warning" });

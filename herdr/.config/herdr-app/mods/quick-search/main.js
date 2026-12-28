@@ -2,12 +2,11 @@
 // open space and every parked project (pinned, with no space open), on this
 // computer and the connected ones; agents are every one in the sidebar, by the
 // name its row has. Type to filter, Up/Down and Enter to go, Esc to leave.
-// Nothing typed: agents most recently used first (agent-sidebar's order: shared
-// "agent-sidebar.recentAgents"), then the open spaces, then the parked projects by name.
+// Nothing typed: agents most recently used first (agent-switcher's order: shared
+// "agent-switcher.recent"), then the open spaces, then the parked projects by name.
 // Enter on an agent shows it, on a space selects it, and on a parked project
 // opens it with a terminal, as a double-click in the sidebar does.
 // Opened by keys.json ("mod.open:quick-search": Cmd+K, Ctrl+Shift+K off macOS).
-// agent-name.js is agent-sidebar's (copied: mods can't import from each other).
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
@@ -52,7 +51,7 @@ function spaceName(s) {
 // Everything there is to find: agents, then open spaces, then parked projects.
 function everything() {
   const sp = spaces(), h = home();
-  const recent = shared("agent-sidebar.recentAgents") ?? [];
+  const recent = shared("agent-switcher.recent") ?? [];
   const rank = (a) => { const i = recent.indexOf(a.address); return i < 0 ? recent.length : i; };
   const spaceOf = (a) => sp.find((x) => x.id === a.space || (x.tabs ?? []).some((t) => t.id === a.tab));
   const where = (s) => (s ? `${spaceName(s)}${s.machine ? ` · ${s.machine}` : ""}` : "");
