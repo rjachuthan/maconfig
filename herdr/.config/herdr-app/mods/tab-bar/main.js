@@ -1,4 +1,4 @@
-// cloned_from: tabs (herdr-app 0.1.12); changes: asset paths -> mods/tab-bar/, To-do in the right panel stack (cmd-alt-t: tab-bar.todos), right-panel toggle (cmd-shift-b: tab-bar.toggle-panel), an unnamed tab shows its agent's task
+// cloned_from: tabs (herdr-app 0.1.12); changes: asset paths -> mods/tab-bar/, To-do in the right panel stack, Changes is named Git, panel keys (cmd-shift-f/g/t: tab-bar.files/git/todos), right-panel toggle (cmd-shift-b: tab-bar.toggle-panel), an unnamed tab shows its agent's task
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, agents } from "herdr";
@@ -20,7 +20,8 @@ export default class Tabs extends View {
     cx.spawn(async () => {
       for (;;) {
         const c = await nextCommand();
-        if (c === "todos") this.showPanel("todos");
+        if (c === "files" || c === "todos") this.showPanel(c);
+        else if (c === "git") this.toggleGit();
         else if (c === "toggle-panel" && find(layout(), "panel")) run("layout.toggle", { id: "panel" });
       }
     });
@@ -31,6 +32,13 @@ export default class Tabs extends View {
     const root = layout(), panel = find(root, "panel"), body = find(root, "panel-body");
     if (panel && !panel.hidden && body?.active === id) run("layout.hide", { id: "panel" });
     else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
+  }
+
+  // The same as showPanel, but git-open also gives the git panel the keyboard.
+  toggleGit() {
+    const root = layout(), panel = find(root, "panel");
+    if (panel && !panel.hidden && find(root, "panel-body")?.active === "changes") run("layout.hide", { id: "panel" });
+    else run("mod.open", { name: "git-open" });
   }
 
   // The side panel is remembered per space: switching shows that space's choice
@@ -114,7 +122,7 @@ export default class Tabs extends View {
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().children(shown.map(item)))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Git", "mods/changes/changes.svg")))
       .when(Boolean(todos), el => el.child(panelButton("todos", "To-do", "mods/tab-bar/circle-check.svg")))
       // Hides or shows the whole right panel (cmd-shift-b too); reopening keeps its last child.
       .when(Boolean(panel), el => el.child(div().id("panel-toggle").size(26).ml(6).flex_none().flex().items_center().justify_center().rounded(4)
