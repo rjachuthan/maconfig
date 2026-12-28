@@ -1,0 +1,16 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "excalidraw": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-excalidraw-server"
+      ],
+      "env": {
+        "EXPRESS_SERVER_URL": "http://localhost:3000"
+      },
+      "description": "Create and manipulate Excalidraw diagrams via the local Excalidraw Express server"
+    }
+  }
+}
