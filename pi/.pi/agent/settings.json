@@ -3,7 +3,32 @@
   "defaultProvider": "github-copilot",
   "defaultThinkingLevel": "medium",
   "lastChangelogVersion": "1.12.0",
-  "theme": "titanium",
+  "theme": "calm-dark",
+  "piOmpTheme": {
+    "schemaVersion": 1,
+    "preset": "claude-code",
+    "startup": {
+      "mode": "off"
+    },
+    "theme": {
+      "autoApply": "calm-dark"
+    },
+    "statusLine": {
+      "separator": "none",
+      "layout": {
+        "left": [
+          "model_effort"
+        ],
+        "right": [
+          "context_pct"
+        ],
+        "secondary": []
+      }
+    },
+    "compatibility": {
+      "allowCorePatches": true
+    }
+  },
   "tuiMode": "fullscreen",
   "quietStartup": true,
   "hideThinkingBlock": true,

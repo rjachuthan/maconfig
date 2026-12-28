@@ -3,6 +3,17 @@
 Respond only using ASD-STE100 everywhere unless asked otherwise. This includes
 all documents, code comments and Markdown files that you write.
 
+## Answer format
+
+Pi shows answers in a terminal. Make them easy to scan:
+
+- Use only `##` headings. The terminal shows `###` and `####` as raw text.
+- Do not use a heading in a short answer. Do not use horizontal rules.
+- Keep paragraphs to three sentences or less, and lists to one level.
+- Use code marks only for text that the user can copy: commands, paths and
+  identifiers. Do not use them for product names or for emphasis.
+- Do not put long text in italics or in parentheses.
+
 ## Commits
 
 Use only `/commit` (or `/commitwithvalidation`) to commit code changes. Do not
