@@ -98,7 +98,7 @@ function badged(el, model, bg) {
   const fam = model && FAMILY.find(f => f.match.test(model));
   if (!fam) return el;
   return div().relative().flex_none().child(el)
-    .child(div().absolute().right(-4).bottom(-4).size(10).rounded(5).bg(bg).flex().items_center().justify_center()
+    .child(div().absolute().right(-4).bottom(-4).size(10).rounded(6).bg(bg).flex().items_center().justify_center()
       .child(svg(fam.icon).size(8).text_color(fam.color)));
 }
 
@@ -290,11 +290,11 @@ export default class NewMenu extends View {
   // the agent's models (the row itself starts it on its usual one).
   row(id, icon, name, action, hint = "", enabled = true, more = null, extra = null) {
     const t = theme();
-    return h_flex().id(id).h(31).px(9).gap(10).rounded(7).items_center().flex_none()
+    return h_flex().id(id).h(31).px(9).gap(10).rounded(4).items_center().flex_none()
       .text_color(enabled ? t.foreground : t.dim).when(enabled, el => el.hover(s => s.bg(t.selected)))
       .on_click(() => { if (enabled) { const o = props().overlay; Promise.resolve(action()).finally(() => closeOverlay(o)); } })
       .when(Boolean(icon), el => el.child(icon)).child(div().flex_1().min_w(0).truncate().child(name))
-      .when(Boolean(more), el => el.child(h_flex().id(`${id}-more`).h(20).px(6).gap(3).flex_none().rounded(5).items_center()
+      .when(Boolean(more), el => el.child(h_flex().id(`${id}-more`).h(20).px(6).gap(3).flex_none().rounded(4).items_center()
         .border(1).border_color(t.border).text_size(11).text_color(t.dim)
         .hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -332,7 +332,7 @@ export default class NewMenu extends View {
     const shown = this.list && installed.find(a => a.key === this.list.key);
     // The worktree dialog's props: the project's folder, else the shown space's.
     const tree = (action) => p.folder ? { folder: p.folder, action } : { space: space?.id, folder: panes().find(p => p.focused)?.cwd, action };
-    return v_flex().min_h(0).w_full().bg(t.popover).p(5).text_size(12.8)
+    return v_flex().min_h(0).w_full().bg(t.popover).p(5).text_size(13)
       .id("new-menu").track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.modifiers.control || e.modifiers.platform || e.modifiers.alt) return;
@@ -382,7 +382,7 @@ export default class NewMenu extends View {
   // A row that opens a list in the menu (a submenu): count and a chevron at the end.
   opener(id, icon, name, hint, open) {
     const t = theme();
-    return h_flex().id(id).h(31).px(9).gap(10).rounded(7).items_center().flex_none().hover(s => s.bg(t.selected))
+    return h_flex().id(id).h(31).px(9).gap(10).rounded(4).items_center().flex_none().hover(s => s.bg(t.selected))
       .on_click((_e, cx) => { open(cx); cx.notify(); })
       .child(icon).child(div().flex_1().min_w(0).truncate().child(name))
       .child(div().flex_none().text_size(11).text_color(t.dim).child(hint))
@@ -448,7 +448,7 @@ export default class NewMenu extends View {
   // A small bordered button; `strong`: on (brighter text), `primary`: the main one (filled).
   button(id, text, fn, strong = false, primary = false) {
     const t = theme();
-    return h_flex().id(id).h(primary ? 24 : 20).px(primary ? 10 : 6).flex_none().rounded(5).items_center().cursor_pointer().text_size(11)
+    return h_flex().id(id).h(primary ? 24 : 20).px(primary ? 10 : 6).flex_none().rounded(4).items_center().cursor_pointer().text_size(11)
       .border(1).border_color(primary ? t.solid : t.border).when(primary, (el) => el.bg(t.solid))
       .text_color(primary ? t.solid_foreground : strong ? t.foreground : t.dim)
       .when(!primary, (el) => el.hover((s) => s.bg(t.hover).text_color(t.foreground)))
@@ -466,7 +466,7 @@ export default class NewMenu extends View {
   }
   folderRow(id, d, { git = false, into = false, path = false } = {}) {
     const t = theme();
-    return h_flex().id(id).h(31).pl(9).pr(into ? 6 : 9).gap(8).rounded(7).items_center().flex_none().cursor_pointer().hover(s => s.bg(t.selected))
+    return h_flex().id(id).h(31).pl(9).pr(into ? 6 : 9).gap(8).rounded(4).items_center().flex_none().cursor_pointer().hover(s => s.bg(t.selected))
       .on_hover((on, cx) => { if (on) this.hoverDir = d; else if (this.hoverDir === d) this.hoverDir = null; cx.notify(); })
       .on_click((_e, cx) => {
         if (into) return this.browseTo(d, cx);
@@ -490,7 +490,7 @@ export default class NewMenu extends View {
     const b = this.browse ?? { dir: "~", full: null, subs: null };
     const up = b.full && b.full !== "/" ? b.full.replace(/\/[^/]*$/, "") || "/" : null;
     const subs = b.subs ?? [];
-    const square = (id, icon, tip, fn) => h_flex().id(id).size(26).flex_none().rounded(6).items_center().justify_center().cursor_pointer()
+    const square = (id, icon, tip, fn) => h_flex().id(id).size(26).flex_none().rounded(4).items_center().justify_center().cursor_pointer()
       .border_1().border_color(t.input).text_color(t.dim).hover((s) => s.text_color(t.foreground).bg(t.hover))
       .tooltip(tip).on_click((_e, cx) => fn(cx))
       .child(svg(`mods/workspace-chrome/${icon}.svg`).size(12));
@@ -499,7 +499,7 @@ export default class NewMenu extends View {
       // Where it is: up a folder, the path (typed or clicked to), and the system picker.
       .child(h_flex().px(4).pb(6).gap(6).items_center()
         .child(up ? square("add-up", "chevron-left", "Up one folder", (cx) => this.browseTo(up, cx)) : div().size(26).flex_none())
-        .child(Input.new(this.pathInput).flex_1().h(26).px(8).rounded(6).border_1().border_color(t.input).bg(t.background).text_size(12))
+        .child(Input.new(this.pathInput).flex_1().h(26).px(8).rounded(4).border_1().border_color(t.input).bg(t.background).text_size(12))
         .when(!this.machine, (el) => el.child(square("add-browse", "folder", "Choose with the system picker", (cx) => cx.spawn(async (cx) => {
           const d = await pickFolder({ prompt: "Choose" });
           if (d) this.browseTo(d.replace(/(.)\/+$/, "$1"), cx);
@@ -515,7 +515,7 @@ export default class NewMenu extends View {
       .child(h_flex().h(34).px(9).pt(4).gap(8).items_center()
         .child(div().flex_1())
         .when(Boolean(b.full), (el) => el.child(this.added(b.full)
-          ? div().flex_none().text_size(11.5).text_color(t.dim).child("Added")
+          ? div().flex_none().text_size(11).text_color(t.dim).child("Added")
           : this.button("add-this", "Add this folder", () => { this.add(b.full); closeOverlay(props().overlay); }, false, true))));
   }
 
@@ -553,7 +553,7 @@ export default class NewMenu extends View {
   back(text) {
     const t = theme();
     return v_flex().flex_none()
-      .child(h_flex().id("back").h(31).px(9).gap(8).rounded(7).items_center().flex_none().text_color(t.dim).hover(s => s.bg(t.selected).text_color(t.foreground))
+      .child(h_flex().id("back").h(31).px(9).gap(8).rounded(4).items_center().flex_none().text_color(t.dim).hover(s => s.bg(t.selected).text_color(t.foreground))
         .on_click((_e, cx) => { this.closeList(); cx.notify(); })
         .child(svg("mods/workspace-chrome/chevron-left.svg").size(11).flex_none())
         .child(div().flex_1().child(text)))

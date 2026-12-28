@@ -13,7 +13,11 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, spaces, panes, machines, run, props, closeOverlay, theme, shared, home, settings } from "herdr";
 import { agentTask } from "./agent-name.js";
 
-const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
+// The sidebar's mark (space-sidebar/spaces.js): two letters from the name's last word.
+const initials = (name) => {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return [...(words.filter((w) => !/\d/.test(w)).at(-1) ?? words.at(-1) ?? "?")].slice(0, 2).join("").toUpperCase();
+};
 // Row heights (px), and how high the list gets before it scrolls.
 const H = { head: 26, item: 34 }, MAX = 408;
 
@@ -41,12 +45,8 @@ function agentName(a) {
   return agentTask(a, p?.cwd) || a.program?.name || a.address;
 }
 
-// A space's name as the sidebar's: its own when named, else its folder's (~ for home).
-function spaceName(s) {
-  const f = trim(s.folder);
-  if (s.machine) return shared("projects.on")?.[s.machine]?.names?.[f] || s.name;
-  return s.named ? s.name : !f || f === home() ? "~" : shared("projects.names")?.[f] || base(f);
-}
+// A space's name as the sidebar's: Herdr calls an unnamed one after where its first terminal is.
+const spaceName = (s) => s.name || "~";
 
 // Everything there is to find: agents, then open spaces, then parked projects.
 function everything() {
@@ -59,9 +59,11 @@ function everything() {
     const s = spaceOf(a);
     return { kind: "agent", id: `a:${a.address}`, name: agentName(a), detail: where(s), also: a.program?.name ?? "", a, s };
   });
-  const colors = shared("space.colors") ?? {};
-  const open = sp.map((s) => ({ kind: "space", id: `s:${s.id}`, name: spaceName(s), s, color: colors[s.id],
-    detail: [s.machine ? trim(s.folder) : tilde(trim(s.folder), h), s.machine].filter(Boolean).join(" · ") }));
+  // Where a space is now: its first terminal's folder. Its own folder is only where new terminals
+  // start, which can be another project.
+  const at = (s) => { const tabs = new Set((s.tabs ?? []).map((x) => x.id)); return trim(panes().find((p) => tabs.has(p.tab))?.cwd) || trim(s.folder); };
+  const open = sp.map((s) => ({ kind: "space", id: `s:${s.id}`, name: spaceName(s), s, tree: /\/\.herdr\/worktrees\//.test(at(s)),
+    detail: [s.machine ? at(s) : tilde(at(s), h), s.machine].filter(Boolean).join(" · ") }));
   // Parked: this computer's pinned projects (the sidebar's list), then each
   // reachable computer's, less those a space is open in.
   const byName = (x, y) => x.name.localeCompare(y.name, undefined, { sensitivity: "base" });
@@ -124,13 +126,15 @@ export default class Search extends View {
   lead(r, t) {
     if (r.kind === "agent") {
       const prog = r.a.program, icon = prog?.icon;
-      return icon ? (prog?.tint ? svg(icon).size(15).flex_none().text_color(t.foreground) : image(icon).w(15).h(15).flex_none())
+      return icon ? (prog?.tint ? svg(icon).size(16).flex_none().text_color(t.foreground) : image(icon).w(16).h(16).flex_none())
         : svg("icons/shell.svg").size(15).flex_none().text_color(t.foreground);
     }
-    const c = r.kind === "space" && r.color ? (r.color.startsWith("#") ? r.color : (MARK[r.color] ?? t[r.color])) : null;
-    return h_flex().w(15).flex_none().justify_center().child(r.kind === "parked"
-      ? div().size(8).rounded(4).border_1().border_color(t.dim)
-      : div().size(8).rounded(4).bg(c ?? t.muted));
+    // A worktree has the branch icon, as in the sidebar.
+    if (r.tree) return h_flex().size(20).flex_none().items_center().justify_center()
+      .child(svg("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim));
+    return h_flex().size(20).flex_none().items_center().justify_center().rounded(3).text_size(10).font_bold().text_color(t.muted)
+      .when(r.kind === "parked", (el) => el.border_1().border_color(t.border)).when(r.kind !== "parked", (el) => el.bg(t.raised))
+      .child(initials(r.name));
   }
 
   render(cx) {
@@ -162,15 +166,15 @@ export default class Search extends View {
 
     const row = (r, i) => {
       if (r.kind === "head") return h_flex().h(H.head).flex_none().px(10).gap(6).items_end().pb(4).text_size(11).text_color(t.dim)
-        .child(r.title.toUpperCase()).child(div().child(String(r.count)));
+        .child(r.title).child(div().child(String(r.count)));
       const n = pickable.indexOf(r);
-      return h_flex().id(`find-${r.id}`).h(H.item).flex_none().mx(4).px(10).gap(10).items_center().rounded(7).cursor_pointer()
+      return h_flex().id(`find-${r.id}`).h(H.item).flex_none().mx(4).px(10).gap(10).items_center().rounded(4).cursor_pointer()
         .when(r === sel, (el) => el.bg(t.selected ?? t.hover))
         .hover((s) => s.bg(t.hover))
         .on_click(() => { this.at = n; this.go(r); })
         .child(this.lead(r, t))
         .child(div().flex_shrink(0).max_w(300).truncate().text_color(r.kind === "parked" ? t.muted : t.foreground).child(r.name))
-        .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(r.detail))
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(r.detail))
         .when(r.kind === "parked", (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("Parked")))
         .when(r.kind === "agent", (el) => el.child(r.a.status === "working"
           ? svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)
@@ -188,10 +192,10 @@ export default class Search extends View {
         cx.stop_propagation();
         cx.notify();
       })
-      .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(9).border_1().border_color(t.accent).bg(t.background)
+      .child(h_flex().h(36).flex_none().px(10).gap(8).items_center().rounded(4).border_1().border_color(t.accent).bg(t.background)
         .child(svg("mods/workspace-chrome/search.svg").size(15).flex_none().text_color(t.dim))
         .child(Input.new(this.input).flex_1().h_full().text_size(13).text_color(t.foreground))
-        .child(div().id("search-esc").flex_none().px(6).py(2).rounded(5).text_size(11).text_color(t.dim).cursor_pointer()
+        .child(div().id("search-esc").flex_none().px(6).py(2).rounded(4).text_size(11).text_color(t.dim).cursor_pointer()
           .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(() => this.close()).child("Esc")))
       .when(!pickable.length, (el) => el.child(div().px(10).py(8).text_color(t.muted).child(this.filter.trim() ? "Nothing by that name" : "No projects or agents yet")))
       .when(pickable.length > 0, (el) => el.child(v_flex().id("search-list")

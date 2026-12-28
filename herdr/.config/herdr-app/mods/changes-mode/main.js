@@ -107,14 +107,14 @@ export default class ChangesMode extends View {
     const missing = !find(layout(), BLOCK);
 
     const button = (id, label, solid, onClick) =>
-      h_flex().id(id).h(32).px(14).items_center().rounded(8).border_1()
+      h_flex().id(id).h(32).px(14).items_center().rounded(4).border_1()
         .border_color(solid ? t.solid : t.input).bg(solid ? t.solid : t.raised)
         .text_color(solid ? t.solid_foreground : t.foreground)
         .cursor_pointer().hover((s) => s.opacity(0.88)).on_click(onClick).child(label);
 
     const row = (choice, i) => {
       const on = choice.mod === now, at = i === this.cursor;
-      return h_flex().id(`choice-${choice.id}`).gap(10).p(10).items_start().rounded(8).border_1()
+      return h_flex().id(`choice-${choice.id}`).gap(10).p(10).items_start().rounded(4).border_1()
         .border_color(at ? t.accent : t.border).bg(at ? t.selected : t.surface)
         .cursor_pointer().hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => { this.cursor = i; this.pick(choice, cx); })
@@ -150,7 +150,7 @@ export default class ChangesMode extends View {
       .w_full()
       .p(18)
       .gap(12)
-      .rounded(8)
+      .rounded(4)
       .bg(t.popover)
       .text_size(13)
       .child(h_flex().items_center()

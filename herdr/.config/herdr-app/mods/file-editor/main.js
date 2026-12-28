@@ -121,17 +121,17 @@ export default class FileEditor extends View {
 
   render(cx) {
     const t = theme();
-    const seg = (label, mode) => div().id(`mode-${mode}`).h(22).px(11).flex().items_center().rounded(6).cursor_pointer().text_size(12)
+    const seg = (label, mode) => div().id(`mode-${mode}`).h(22).px(11).flex().items_center().rounded(4).cursor_pointer().text_size(12)
       .bg(this.mode === mode ? t.selected : t.raised).text_color(this.mode === mode ? t.foreground : t.muted)
       .on_click((_e, cx) => this.setMode(mode, cx)).child(label);
-    const button = (id, label, primary, action) => div().id(id).h(28).px(12).flex().items_center().rounded(7).cursor_pointer().text_size(12)
+    const button = (id, label, primary, action) => div().id(id).h(28).px(12).flex().items_center().rounded(4).cursor_pointer().text_size(12)
       .border_1().border_color(primary ? t.accent : t.border).bg(primary ? t.accent : t.raised).text_color(primary ? t.accent_foreground : t.foreground)
       .on_click((_e, cx) => action(cx)).child(label);
     // Icon, label and a small key hint, vertically centered.
     const saveLabel = h_flex().gap(7).items_center()
       .child(svg("mods/file-editor/save.svg").size(14).flex_none())
       .child(div().child("Save"))
-      .child(div().h(16).px(5).flex().items_center().rounded(4).border_1().border_color(t.accent_foreground).opacity(0.75).text_size(10).child(saveHint(window()?.platform)));
+      .child(div().h(16).px(5).flex().items_center().rounded(3).border_1().border_color(t.accent_foreground).opacity(0.75).text_size(10).child(saveHint(window()?.platform)));
     const letter = this.git ?? (this.dirty ? "M" : null), dir = this.path.includes("/") ? this.path.slice(0, this.path.lastIndexOf("/")) : "";
     const canSave = this.dirty && this.mode === "edit" && !this.locked;
     return v_flex().id("file-editor").size_full().min_h(0).overflow_hidden().bg(t.background)
@@ -141,9 +141,9 @@ export default class FileEditor extends View {
         .child(div().font_semibold().child(this.name))
         .when(Boolean(letter), el => el.child(div().text_size(11).text_color(letter === "A" ? t.ansi2 : letter === "D" || letter === "U" ? t.ansi1 : t.blocked).child(letter)))
         .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(dir))
-        .child(h_flex().gap(2).p(2).rounded(8).bg(t.raised).border_1().border_color(t.border).child(seg("View", "view")).child(seg("Edit", "edit")))
+        .child(h_flex().gap(2).p(2).rounded(4).bg(t.raised).border_1().border_color(t.border).child(seg("View", "view")).child(seg("Edit", "edit")))
         .when(this.mode === "edit", el => el.child(button("save", saveLabel, true, cx => this.save(cx)).opacity(canSave ? 1 : 0.5))))
-      .when(this.conflict, el => el.child(h_flex().mx(12).mt(10).px(12).py(8).gap(10).items_center().rounded(9).border_1().border_color(t.blocked).text_size(12.5).text_color(t.blocked)
+      .when(this.conflict, el => el.child(h_flex().mx(12).mt(10).px(12).py(8).gap(10).items_center().rounded(4).border_1().border_color(t.blocked).text_size(12.5).text_color(t.blocked)
         .child(div().flex_1().child("Changed on disk since you opened it."))
         .child(button("keep-mine", "Keep mine", false, cx => this.overwrite(cx)))
         .child(button("reload", "Reload", true, cx => this.load(cx)))))

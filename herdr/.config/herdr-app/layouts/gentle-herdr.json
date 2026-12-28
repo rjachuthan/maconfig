@@ -6,11 +6,11 @@
       "id": "sidebar",
       "type": "column",
       "size": {
-        "px": 268
+        "px": 300
       },
-      "min": 44,
+      "min": 200,
       "max": 480,
-      "resizable": false,
+      "resizable": true,
       "children": [
         {
           "id": "sidebar-top",
@@ -20,7 +20,7 @@
           },
           "window_drag": true,
           "content": {
-            "mod": "sheet-side",
+            "mod": "space-sidebar",
             "props": {
               "part": "top"
             }
@@ -44,7 +44,7 @@
               },
               "min": 90,
               "content": {
-                "mod": "sheet-side",
+                "mod": "space-sidebar",
                 "props": {
                   "part": "spaces"
                 }
@@ -58,7 +58,7 @@
               },
               "min": 90,
               "content": {
-                "mod": "sheet-side",
+                "mod": "space-sidebar",
                 "props": {
                   "part": "agents"
                 }
@@ -73,7 +73,7 @@
             "px": 32
           },
           "content": {
-            "mod": "sheet-side",
+            "mod": "space-sidebar",
             "props": {
               "part": "foot"
             }
@@ -100,7 +100,7 @@
             }
           ],
           "size": {
-            "px": 42
+            "px": 37
           }
         },
         {
@@ -130,11 +130,20 @@
                     "width": 1,
                     "color": "accent"
                   },
-                  "radius": 10,
                   "gap": 8,
-                  "lone": true
+                  "lone": false,
+                  "corners": {
+                    "radii": [
+                      6,
+                      6,
+                      6,
+                      6
+                    ],
+                    "outside": "chrome"
+                  }
                 }
-              }
+              },
+              "background": "chrome"
             },
             {
               "id": "panel",
@@ -194,18 +203,20 @@
       "resizable": false
     }
   ],
-  "background": "canvas",
+  "background": "chrome",
   "theme": {
-    "light": "gentle-shell",
-    "dark": "graphite"
+    "light": "paper",
+    "dark": "calm-dark"
   },
   "terminal_padding": [
     14,
     12
   ],
   "divider": {
-    "width": 1,
-    "color": "border"
+    "width": 0,
+    "color": "chrome",
+    "hover": "accent",
+    "active": "accent"
   },
   "floating": [
     {
@@ -223,5 +234,6 @@
     16
   ],
   "preview": "layouts/gentle-herdr.svg",
-  "toast": "notifications"
+  "toast": "notifications",
+  "padding": 1
 }

@@ -1,7 +1,8 @@
-// cloned_from: tabs (herdr-app 0.1.12); changes: asset paths -> mods/tab-bar/, To-do in the right panel stack (cmd-alt-t: tab-bar.todos), right-panel toggle (cmd-shift-b: tab-bar.toggle-panel)
+// cloned_from: tabs (herdr-app 0.1.12); changes: asset paths -> mods/tab-bar/, To-do in the right panel stack (cmd-alt-t: tab-bar.todos), right-panel toggle (cmd-shift-b: tab-bar.toggle-panel), an unnamed tab shows its agent's task
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand, agents } from "herdr";
+import { agentTask } from "./agent-name.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -65,12 +66,14 @@ export default class Tabs extends View {
     const space = spaces().find(p => p.active);
     const shown = space?.tabs ?? [];
     const stop = (_e, cx) => cx.stop_propagation();
-    const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+    const button = (id, label, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(4).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
       .on_mouse_down("left", stop).on_click(action).child(label);
     const item = (c, i) => {
-      const program = panes().find(p => p.tab === c.id && p.program?.agent)?.program ?? panes().find(p => p.tab === c.id)?.program;
-      const name = /^tb\d+$/.test(c.name) ? program?.name ?? "Terminal" : c.name;
-      return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
+      const pane = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id), program = pane?.program;
+      const agent = agents().find(a => a.tab === c.id);
+      // Only a number: nobody named it, so its agent's task or its program says more.
+      const name = /^(tb)?\d+$/.test(c.name) ? (agent && agentTask(agent, pane?.cwd)) || program?.name || "Terminal" : c.name;
+      return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(4).items_center().flex_none().text_size(13)
         .border(1).border_color(c.active ? t.border : t.chrome).bg(c.active ? t.raised : t.chrome).text_color(c.active ? t.foreground : t.muted)
         .cursor_pointer().hover(s => s.bg(c.active ? t.selected : t.hover))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
@@ -81,10 +84,10 @@ export default class Tabs extends View {
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(t.muted) : image(program.icon).size(14)))
-        .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
+        .child(div().max_w(220).truncate().child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(6).rounded(3).bg(t[c.status])))
-        .child(div().id(`close-${c.id}`).flex_none().p(2).rounded(4).text_color(t.dim).opacity(c.active ? 1 : 0)
+        .child(div().id(`close-${c.id}`).flex_none().p(2).rounded(3).text_color(t.dim).opacity(c.active ? 1 : 0)
           .when(c.active, el => el.cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground)))
           .when(c.active, el => el.on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }))
           .child(svg("mods/pane/close.svg").size(12)));
@@ -92,20 +95,20 @@ export default class Tabs extends View {
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
     const lightsPadding = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
-      ? Math.max(10, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
-      : 10;
+      ? Math.max(8, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
+      : 8;
     const panel = find(root, "panel"), body = find(root, "panel-body");
     const todos = find(root, "todos");
     const enabled = [...(shared("workspace.panels") ?? ["files", "changes"]), ...(todos ? ["todos"] : [])];
     this.syncPanel(space, panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
-      return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
+      return h_flex().id(`panel-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(4)
         .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
         .on_click(() => this.showPanel(id)).child(svg(icon).size(14)).child(label);
     };
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
+    return h_flex().size_full().min_w(0).pt(8).px(8).pl(lightsPadding).gap(3).items_center().bg(t.chrome)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
       .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().children(shown.map(item)))
@@ -114,7 +117,7 @@ export default class Tabs extends View {
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
       .when(Boolean(todos), el => el.child(panelButton("todos", "To-do", "mods/tab-bar/circle-check.svg")))
       // Hides or shows the whole right panel (cmd-shift-b too); reopening keeps its last child.
-      .when(Boolean(panel), el => el.child(div().id("panel-toggle").size(26).ml(6).flex_none().flex().items_center().justify_center().rounded(6)
+      .when(Boolean(panel), el => el.child(div().id("panel-toggle").size(26).ml(6).flex_none().flex().items_center().justify_center().rounded(4)
         .text_color(panel.hidden ? t.muted : t.foreground).hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
         .on_click(() => run("layout.toggle", { id: "panel" })).child(svg("mods/tab-bar/panel-right.svg").size(16))))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tab-bar/win-min.svg").size(16) : "−", () => run("window.minimize")))

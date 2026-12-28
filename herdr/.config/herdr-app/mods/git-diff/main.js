@@ -439,7 +439,7 @@ export default class GitDiff extends View {
 
   bar(t) {
     const target = this.target, h = this.hunks[this.sel], f = this.flags ?? {};
-    const chip = (id, label, hint, on, fn, danger) => h_flex().id(id).h(22).px(6).gap(4).flex_none().items_center().rounded(5).border_1().border_color(danger && this.armed ? t.ansi1 : t.border).text_size(11)
+    const chip = (id, label, hint, on, fn, danger) => h_flex().id(id).h(22).px(6).gap(4).flex_none().items_center().rounded(4).border_1().border_color(danger && this.armed ? t.ansi1 : t.border).text_size(11)
       .text_color(!on ? t.dim : danger ? t.ansi1 : t.muted)
       .when(on, (el) => el.cursor_pointer().hover((s) => s.bg(t.hover).text_color(danger ? t.ansi1 : t.foreground)))
       .on_mouse_down("left", stop).on_click((_e, cx) => { if (on) fn(cx); cx.notify(); })
@@ -449,17 +449,17 @@ export default class GitDiff extends View {
     const actionable = target?.kind === "file";
     return v_flex().flex_none().border_b(1).border_color(t.border)
       .child(h_flex().h(34).px(10).gap(8).items_center()
-        .child(div().flex_none().px(5).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(kind))
+        .child(div().flex_none().px(5).rounded(3).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(kind))
         .child(h_flex().flex_1().min_w(0).gap(6).items_center()
           .child(div().min_w(0).truncate().font_semibold().child(name || "Nothing selected"))
           .when(Boolean(parts?.length), (el) => el.child(div().min_w(0).flex_1().truncate().text_size(11).text_color(t.dim).child(parts.join("/")))))
         .when(Boolean(this.loading || this.busy), (el) => el.child(div().text_size(12).text_color(t.dim).frames(["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], 80).child("⠋")))
         .when(this.hunks.length > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`${this.sel + 1}/${this.hunks.length}`)))
-        .when(target?.kind !== "pullRequest", (el) => el.child(h_flex().id("gd-prev").size(22).flex_none().justify_center().items_center().rounded(5).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
+        .when(target?.kind !== "pullRequest", (el) => el.child(h_flex().id("gd-prev").size(22).flex_none().justify_center().items_center().rounded(4).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
           .on_click((_e, cx) => this.selectHunk(this.sel - 1, cx)).child(icon("chevron-up", 13, t.muted))))
-        .when(target?.kind !== "pullRequest", (el) => el.child(h_flex().id("gd-next").size(22).flex_none().justify_center().items_center().rounded(5).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
+        .when(target?.kind !== "pullRequest", (el) => el.child(h_flex().id("gd-next").size(22).flex_none().justify_center().items_center().rounded(4).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
           .on_click((_e, cx) => this.selectHunk(this.sel + 1, cx)).child(icon("chevron-down", 13, t.muted))))
-        .child(h_flex().id("gd-close").size(22).flex_none().justify_center().items_center().rounded(5).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
+        .child(h_flex().id("gd-close").size(22).flex_none().justify_center().items_center().rounded(4).cursor_pointer().hover((s) => s.bg(t.hover)).on_mouse_down("left", stop)
           .on_click(() => this.closePane()).child(icon("x", 13, t.muted))))
       .when(actionable, (el) => el.child(h_flex().px(10).pb(6).gap(4).items_center().flex_wrap()
         .child(chip("gd-hunk", h?.sec === "staged" ? "Unstage hunk" : "Stage hunk", "␣", Boolean(h?.sec), (cx) => this.toggleHunk(cx)))

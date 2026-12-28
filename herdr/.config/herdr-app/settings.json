@@ -5,6 +5,7 @@
   },
   "font": "0xProto Nerd Font Mono",
   "font_size": 13.0,
+  "ui_font": "Aptos",
   "font_ligatures": false,
   "minimum_contrast": 1.0
 }

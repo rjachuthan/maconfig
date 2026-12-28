@@ -90,14 +90,14 @@ export default class Switcher extends View {
       .children(this.items.map((a, i) => {
         const prog = a.program;
         const icon = prog?.icon;
-        return h_flex().id(`sw-${a.address}`).h(34).px(10).gap(10).items_center().rounded(7)
+        return h_flex().id(`sw-${a.address}`).h(34).px(10).gap(10).items_center().rounded(4)
           .when(i === this.at, (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => { this.at = i; this.go(); })
           .child(icon ? (prog?.tint ? svg(icon).size(15).flex_none().text_color(t.foreground) : image(icon).w(15).h(15).flex_none())
             : svg("icons/shell.svg").size(15).flex_none().text_color(t.foreground))
           .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(nameOf(a)))
-          .child(div().flex_none().max_w(140).truncate().text_size(11.5).text_color(t.dim).child(spaceOf(a)))
+          .child(div().flex_none().max_w(140).truncate().text_size(11).text_color(t.dim).child(spaceOf(a)))
           // Working: the sidebar's spinner (agent-sidebar's mark); else its status dot.
           .child(a.status === "working"
             ? svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)

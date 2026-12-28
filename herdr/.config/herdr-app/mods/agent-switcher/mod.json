@@ -1,5 +1,5 @@
 {
   "place": "none",
   "focusable": true,
-  "overlay": { "kind": "dialog", "width": 460, "height": 360 }
+  "overlay": { "kind": "popup", "at": "top", "offset": 160, "width": 460, "height": 360 }
 }

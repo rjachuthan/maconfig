@@ -25,12 +25,12 @@ const TEXT = new Set("md mdx txt rst log csv lock gitignore gitattributes env pr
 // Icon and color by file type: code green, images green, text/config yellow, anything else muted.
 function kind(name, t) {
   const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : "";
-  if (name.startsWith(".") && !ext) return { icon: "file-text", color: t.ansi3 };
-  if (name.startsWith(".") && TEXT.has(ext)) return { icon: "file-text", color: t.ansi3 };
-  if (CODE.has(ext)) return { icon: "file-code", color: t.ansi2 };
-  if (IMAGE.has(ext)) return { icon: "file-image", color: t.ansi2 };
-  if (ext === "md" || ext === "mdx") return { icon: "file-text", color: t.ansi4 };
-  if (TEXT.has(ext)) return { icon: "file-text", color: t.ansi3 };
+  if (name.startsWith(".") && !ext) return { icon: "file-text", color: t.dim };
+  if (name.startsWith(".") && TEXT.has(ext)) return { icon: "file-text", color: t.dim };
+  if (CODE.has(ext)) return { icon: "file-code", color: t.dim };
+  if (IMAGE.has(ext)) return { icon: "file-image", color: t.dim };
+  if (ext === "md" || ext === "mdx") return { icon: "file-text", color: t.dim };
+  if (TEXT.has(ext)) return { icon: "file-text", color: t.dim };
   return { icon: "file", color: t.muted };
 }
 const NONE = [];
@@ -292,10 +292,10 @@ export default class Files extends View {
       if (out.length >= TOTAL) break;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name, open = this.folders.has(path), mark = entry.ignored ? null : this.marks[`${norm(this.root)}/${path}`];
       const k = kind(entry.name, t), dim = entry.ignored;
-      out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
+      out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(4).cursor_pointer().hover(s => s.bg(t.hover))
         .on_click((_e, cx) => entry.dir ? this.toggle(path, cx) : this.open(path))
         .child(entry.dir ? svg(`mods/file-tree/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none())
-        .child(entry.dir ? svg(`mods/file-tree/${open ? "folder-open" : "folder"}.svg`).size(15).flex_none().text_color(dim ? t.dim : t.ansi5) : svg(`mods/file-tree/${k.icon}.svg`).size(15).flex_none().text_color(dim ? t.dim : k.color))
+        .child(entry.dir ? svg(`mods/file-tree/${open ? "folder-open" : "folder"}.svg`).size(15).flex_none().text_color(dim ? t.dim : t.muted) : svg(`mods/file-tree/${k.icon}.svg`).size(15).flex_none().text_color(dim ? t.dim : k.color))
         .child(div().flex_1().min_w(0).truncate().text_color(dim ? t.dim : t.foreground).child(entry.name))
         .when(Boolean(mark), el => el.child(div().text_size(11).text_color(mark === "A" ? t.ansi2 : mark === "D" || mark === "U" ? t.ansi1 : t.blocked).child(mark))));
       if (entry.dir && open && this.pending.has(path)) out.push(div().h(24).flex_none().pl(8 + (depth + 1) * 18 + 19).flex().items_center().text_size(12).text_color(t.dim).child("Loading…"));
@@ -335,7 +335,7 @@ export default class Files extends View {
   hitRows(hits, t) {
     return hits.map(({ path, ignored: dim }) => {
       const cut = path.lastIndexOf("/"), name = path.slice(cut + 1), folder = cut < 0 ? "" : path.slice(0, cut), k = kind(name, t);
-      return h_flex().id(`hit-${path}`).h(28).flex_none().px(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
+      return h_flex().id(`hit-${path}`).h(28).flex_none().px(8).gap(7).items_center().rounded(4).cursor_pointer().hover(s => s.bg(t.hover))
         .on_click(() => this.open(path))
         .child(svg(`mods/file-tree/${k.icon}.svg`).size(15).flex_none().text_color(dim ? t.dim : k.color))
         .child(div().flex_none().max_w(160).truncate().text_color(dim ? t.dim : t.foreground).child(name))
@@ -347,15 +347,15 @@ export default class Files extends View {
     if (key() !== this.context?.key) this.refresh(cx);
     this.track();
     const t = theme(), hits = this.results(cx);
-    return v_flex().id("files").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
+    return v_flex().id("files").size_full().min_h(0).rounded(6).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13)
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("Files"))
         .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.root?.split(/[\/]/).pop() ?? "")))
-      .child(h_flex().id("files-search").h(32).flex_none().mx(8).mt(8).px(10).gap(8).items_center().rounded(8).border_1().border_color(t.border).bg(t.raised)
+      .child(h_flex().id("files-search").h(32).flex_none().mx(8).mt(8).px(10).gap(8).items_center().rounded(4).border_1().border_color(t.border).bg(t.raised)
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .child(svg("mods/file-tree/search.svg").size(14).flex_none().text_color(t.dim))
         .child(Input.new(this.search).flex_1().min_w(0).h_full().text_size(12).text_color(t.foreground))
-        .when(Boolean(this.query), el => el.child(div().id("files-search-clear").size(18).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer().text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+        .when(Boolean(this.query), el => el.child(div().id("files-search-clear").size(18).flex_none().flex().items_center().justify_center().rounded(3).cursor_pointer().text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click((_e, cx) => { this.search.set_value(""); this.query = ""; cx.notify(); }).child("×"))))
       .child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(hits ? this.hitRows(hits, t) : this.rows("", 0, [], t))
         .when(Boolean(hits) && !hits.length, el => el.child(div().p(8).text_size(12).text_color(t.dim).child("No matching files")))

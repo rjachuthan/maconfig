@@ -1,9 +1,10 @@
 // cloned_from: workspace-status (herdr-app 0.1.16); changes: Claude usage chip after the
 // machine, opening the usage popup (props.role === "usage": Claude, Codex, Copilot);
-// icons stay in mods/workspace-chrome/.
+// icons stay in mods/workspace-chrome/. This computer, the agent count and the palette key are
+// left out: the sidebar shows them.
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys, shared, props, openOverlay, checking, layout } from "herdr";
+import { spaces, agents, theme, shared, props, openOverlay, checking, layout } from "herdr";
 import { KEY, PROVIDERS, refreshAll, until, color } from "./usage.js";
 import { UsagePopup, POPUP } from "./popup.js";
 
@@ -54,23 +55,12 @@ class StatusBar {
     cx.timer.every(60000, cx => cx.notify());
   }
 
-  // The keys as actually bound, not a hardcoded one; without a binding the hint
-  // stays useful ("commands") instead of lying.
-  hint() {
-    const mac = window()?.platform === "macos";
-    const mod = { cmd: mac ? "⌘" : "Ctrl+", ctrl: mac ? "⌃" : "Ctrl+", shift: mac ? "⇧" : "Shift+", alt: mac ? "⌥" : "Alt+", option: mac ? "⌥" : "Alt+" };
-    const b = keys().find((k) => k.section === "global" && k.action === "app.palette");
-    const parts = b && b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b?.keys.split("-");
-    const key = parts && parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("");
-    return key ? `${key}  commands` : "commands";
-  }
-
   usage(t) {
     const u = shared(KEY);
     const bar = l => div().w(22).h(4).rounded(2).bg(t.border).child(div().h_full().rounded(2).bg(color(t, l, PROVIDERS[0].tint)).w(Math.max(l.percent ? 2 : 0, Math.min(22, l.percent * 0.22))));
     // The bar shows the session only; the weekly limits are in the popup.
     const l = u?.limits?.find(x => x.kind === "session") ?? u?.limits?.[0];
-    return h_flex().id("claude-usage").h(20).px(6).gap(7).items_center().rounded(5).cursor_pointer()
+    return h_flex().id("claude-usage").h(20).px(6).gap(7).items_center().rounded(4).cursor_pointer()
       .hover(s => s.bg(t.hover).text_color(t.foreground))
       .tooltip("Claude usage")
       // Anchored above the chip, its left edge on the chip's, wherever the press was.
@@ -93,14 +83,12 @@ class StatusBar {
     const list = agents();
     const needs = list.filter(a => a.status === "blocked").length;
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${icon}.svg`).size(13)).child(text);
-    return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
-      .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
+    return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).text_size(11).text_color(t.muted)
+      .when(Boolean(space?.machine), el => el.child(label("server", space.machine)))
       .child(this.usage(t))
       .when(Boolean(space?.branch), el => el.child(label("branch", space.branch)))
-      .child(h_flex().gap(6).items_center().child(div().size(6).rounded(3).bg(t.dim)).child(`${list.length} agents`)
-        .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`· ${needs} needs you`))))
-      .child(div().flex_1())
-      .child(div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint()));
+      .when(needs > 0, el => el.child(h_flex().gap(6).items_center().text_color(t.blocked)
+        .child(div().size(6).rounded(3).bg(t.blocked)).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)));
   }
 }
 

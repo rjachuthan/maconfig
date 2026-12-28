@@ -99,15 +99,6 @@ const multi = (e) => Boolean(e?.modifiers && (e.modifiers.shift || e.modifiers.p
 const stamp = () => `${today()} ${pad(new Date().getHours())}:${pad(new Date().getMinutes())}`;
 const DAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
-// agent-sidebar's project colours (MARK, hue): the same project, the same colour.
-const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
-function hue(name) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
-  const keys = Object.keys(MARK);
-  return MARK[keys[h % keys.length]];
-}
-
 const pad = (n) => String(n).padStart(2, "0");
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => dayKey(new Date());
@@ -490,6 +481,7 @@ export default class Todos extends View {
     // from it on each render: here's slug, or null for All.
     try { this.mode = localStorage.getItem("todos.mode") === "all" ? "all" : "here"; } catch { this.mode = "here"; }
     this.filter = null;
+    this.doneFolded = true; // Done starts folded
     // Folded topic sections ("<slug>|<topic>"); every topic is open until folded.
     try { this.folded = new Set(JSON.parse(localStorage.getItem("todos.folded") ?? "[]")); } catch { this.folded = new Set(); }
     this.editing = null; // { slug, i }
@@ -634,8 +626,9 @@ export default class Todos extends View {
     if (folder === home()) return "~";
     return (shared("projects.names") ?? {})[folder] || folder.split("/").pop();
   }
-  color(folder, t) {
-    return folder === home() ? t.muted : hue(folder.split("/").pop());
+  // Neutral: colour is kept for status.
+  color(_folder, t) {
+    return t.dim;
   }
 
   async write(slug, folder, items, cx, skipped = this.lists[slug]?.skipped ?? [], opts = this.lists[slug]?.opts ?? defOpts()) {
@@ -985,7 +978,7 @@ export default class Todos extends View {
     // Sync icon when they're on.
     const chip = (key, label, n, color, on, fn, folder) => {
       const o = folder ? this.lists[keyOf(folder)]?.opts ?? defOpts() : null;
-      return h_flex().id(`chip-${key}`).h(20).px(7).gap(4).flex_none().items_center().rounded(5).cursor_pointer()
+      return h_flex().id(`chip-${key}`).h(20).px(7).gap(4).flex_none().items_center().rounded(4).cursor_pointer()
         .text_color(on ? t.foreground : t.muted).when(on, (el) => el.bg(t.raised))
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => { fn(); this.unpick(); cx.notify(); })
@@ -1003,7 +996,7 @@ export default class Todos extends View {
       const key = `${x.slug}:${x.i}`, editing = this.editing?.slug === x.slug && this.editing.i === x.i, c = this.color(x.folder, t);
       const on = this.sel.get(key) === x.text, hovered = this.hover === key;
       const meta = x.done ? (x.doneOn ? doneWords(x.doneOn) : "") : x.due ? dueWords(x.due) : "";
-      return h_flex().id(`todo-${key}`).min_h(30).px(8).gap(8).items_center().rounded(8)
+      return h_flex().id(`todo-${key}`).min_h(30).px(8).gap(8).items_center().rounded(4)
         .when(on, (el) => el.bg(t.accent + "38")).hover((s) => s.bg(on ? t.accent + "38" : t.hover))
         .on_click((e, cx) => { if (multi(e) && !editing && this.filter) this.pick(x, e, cx); })
         .on_hover((on, cx) => { this.hover = on ? key : this.hover === key ? null : this.hover; cx.notify(); })
@@ -1019,33 +1012,33 @@ export default class Todos extends View {
             this.fileAt[x.folder] = 0;
           }))
         .child(editing
-          ? Input.new(this.editInput).flex_1().h(24).px(6).rounded(5).border_1().border_color(t.accent).bg(t.background).text_size(13).text_color(t.foreground)
+          ? Input.new(this.editInput).flex_1().h(24).px(6).rounded(4).border_1().border_color(t.accent).bg(t.background).text_size(13).text_color(t.foreground)
           : div().id(`text-${key}`).flex_1().min_w(0).text_size(13).line_height("18px").text_color(x.done ? t.dim : t.foreground).when(x.done, (el) => el.line_through())
             .when(!hovered, (el) => el.truncate()).when(hovered, (el) => el.whitespace_normal().py(5))
             .on_click((e, cx) => { if (e.click_count === 2 && !multi(e)) { this.editing = { slug: x.slug, i: x.i }; this.editInput.set_value(x.text + (x.topic ? ` ${topicWord(x.topic)}` : "") + (x.due ? ` @${fmtDate(new Date(`${x.due.split(" ")[0]}T00:00:00`))}${x.due.includes(" ") ? ` ${fmtTime(x.due.split(" ")[1])}` : ""}` : "")); this.editInput.focus(); cx.notify(); } })
             .child(x.text))
-        .when(Boolean(x.topic) && !grouped && !editing && !(hovered && !x.done), (el) => el.child(div().flex_none().max_w(90).truncate().px(5).rounded(4).bg(t.raised).text_size(10.5).text_color(t.muted).child(x.topic)))
+        .when(Boolean(x.topic) && !grouped && !editing && !(hovered && !x.done), (el) => el.child(div().flex_none().max_w(90).truncate().px(5).rounded(3).bg(t.raised).text_size(11).text_color(t.muted).child(x.topic)))
         .when(Boolean(meta) && !editing && !(hovered && !x.done), (el) => el.child(div().flex_none().text_size(11).text_color(!x.done && overdue(x.due) ? t.ansi1 : t.dim).child(meta)))
         // In All, its project's name, in its colour, last so every row's lines up
         // on the right (the tabs above filter by it).
         .when(!this.filter && !editing && !(hovered && !x.done), (el) => el.child(div().flex_none().max_w(110).truncate().text_right().text_size(11).text_color(c).child(this.name(x.folder))))
         // One click: a new conversation on it, of the kind last picked in the agent menu.
-        .when(hovered && !editing && !x.done && this.agentChoices.length > 0, (el) => el.child(div().id(`new-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer()
+        .when(hovered && !editing && !x.done && this.agentChoices.length > 0, (el) => el.child(div().id(`new-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
           .hover((s) => s.bg(t.raised)).tooltip(`New ${this.newAgent()?.name ?? "agent"} conversation on this`)
           .on_click((_e, cx) => { cx.stop_propagation(); const a = this.newAgent(); if (a) this.startAgent(a, x); cx.notify(); })
           .child(svg("mods/workspace-chrome/plus.svg").size(12).text_color(t.muted))))
-        .when((hovered || this.startFor === key) && !editing && !x.done && this.agentChoices.length > 0, (el) => el.child(div().id(`start-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer()
+        .when((hovered || this.startFor === key) && !editing && !x.done && this.agentChoices.length > 0, (el) => el.child(div().id(`start-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
           .when(this.startFor === key, (el) => el.bg(t.selected))
           .hover((s) => s.bg(t.raised)).on_click((_e, cx) => { this.pickOpen = false; this.startFor = this.startFor === key ? null : key; cx.notify(); })
           .child(svg("mods/todos/bot.svg").size(12).text_color(t.muted))))
-        .when(hovered && !editing, (el) => el.child(div().id(`del-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer()
+        .when(hovered && !editing, (el) => el.child(div().id(`del-${key}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
           .hover((s) => s.bg(t.raised)).on_click((_e, cx) => { this.change(x.slug, (items) => items.filter((_, j) => j !== x.i), cx); toFile(x.folder, "rm", x.text); })
           .child(svg("mods/workspace-chrome/x.svg").size(11).text_color(t.muted))));
     };
     // A section, as the sidebar's Parked: a chevron that folds it, its name and
     // count, and an action on the right.
     const section = (id, label, n, open, toggleFn, right) => h_flex().id(`sec-${id}`).h(26).flex_none().mt(6).px(8).gap(7).items_center()
-      .text_size(11).text_color(t.dim).rounded(7).cursor_pointer().hover((s) => s.bg(t.hover))
+      .text_size(11).text_color(t.dim).rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => { toggleFn(); cx.notify(); })
       .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none())
       .child(div().child(label)).child(div().text_color(t.muted).child(String(n)))
@@ -1057,7 +1050,7 @@ export default class Todos extends View {
     // New agent, of the kind the pill shows (click it to pick; kept for next time).
     const icon = (a, size = 13) => (a?.icon ? (a.tint ? svg(a.icon).size(size).flex_none().text_color(t.foreground) : image(a.icon).w(size).h(size).flex_none())
       : svg("mods/todos/bot.svg").size(size).flex_none().text_color(t.muted));
-    const option = (id, fn, kids) => h_flex().id(id).h(26).px(7).gap(7).items_center().rounded(5).cursor_pointer()
+    const option = (id, fn, kids) => h_flex().id(id).h(26).px(7).gap(7).items_center().rounded(4).cursor_pointer()
       .text_size(12).text_color(t.foreground).hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => { fn(cx); cx.notify(); }).children(kids);
     // Under a to-do whose agent button was clicked: Current conversation, each
@@ -1067,11 +1060,11 @@ export default class Todos extends View {
     const starter = (x, go) => {
       const running = this.runningIn(x.folder).slice(0, 4), make = go ?? ((a) => this.startAgent(a, x));
       const pick = this.newAgent();
-      const label = (text) => div().px(7).pt(4).pb(1).text_size(10.5).text_color(t.dim).child(text);
+      const label = (text) => div().px(7).pt(4).pb(1).text_size(11).text_color(t.dim).child(text);
       const kind = (a) => this.agentChoices.find((c) => c.key === a.program?.key || c.key === a.app);
-      return v_flex().relative().ml(30).mr(6).mb(6).p(3).gap(1).rounded(8).border_1().border_color(t.border).bg(t.popover)
+      return v_flex().relative().ml(30).mr(6).mb(6).p(3).gap(1).rounded(4).border_1().border_color(t.border).bg(t.popover)
         // × closes it (as does the agent button again).
-        .child(div().id("starter-close").absolute().top(4).right(4).size(18).flex().items_center().justify_center().rounded(4).cursor_pointer()
+        .child(div().id("starter-close").absolute().top(4).right(4).size(18).flex().items_center().justify_center().rounded(3).cursor_pointer()
           .hover((s) => s.bg(t.hover)).tooltip("Close")
           .on_click((_e, cx) => { this.startFor = null; this.pickOpen = false; cx.notify(); })
           .child(svg("mods/workspace-chrome/x.svg").size(10).text_color(t.muted)))
@@ -1083,16 +1076,16 @@ export default class Todos extends View {
           ]))))
         .when(Boolean(pick), (el) => el.child(label("New conversation"))
           .child(option("new", (cx) => make(pick, cx), [
-            div().size(13).flex_none().flex().items_center().justify_center().text_size(14).text_color(t.muted).child("+"),
+            div().size(13).flex_none().flex().items_center().justify_center().text_size(13).text_color(t.muted).child("+"),
             div().flex_1().child("Start a new one"),
-            h_flex().id("new-pick").h(20).px(6).gap(4).flex_none().items_center().rounded(5).border_1().border_color(this.pickOpen ? t.accent : t.border)
+            h_flex().id("new-pick").h(20).px(6).gap(4).flex_none().items_center().rounded(4).border_1().border_color(this.pickOpen ? t.accent : t.border)
               .text_size(11).text_color(t.muted).hover((s) => s.text_color(t.foreground))
               .on_click((_e, cx) => { cx.stop_propagation(); this.pickOpen = !this.pickOpen; cx.notify(); })
               .child(icon(pick, 11)).child(pick?.name ?? "").child(svg(`mods/workspace-chrome/chevron-${this.pickOpen ? "right" : "down"}.svg`).size(8)),
           ])))
         .when(Boolean(this.pickOpen), (el) => el.child(v_flex().ml(20).pt(1).border_t_1().border_color(t.border)
           .children(this.agentChoices.map((a) => option(`pick-${a.key}`, () => { this.newPick = a.key; this.pickOpen = false; try { localStorage.setItem("todos.newPick", a.key); } catch {} }, [
-            icon(a, 12), div().flex_1().text_size(11.5).child(a.name),
+            icon(a, 12), div().flex_1().text_size(11).child(a.name),
             ...(a.key === pick?.key ? [svg("mods/workspace-chrome/check.svg").size(10).flex_none().text_color(t.accent)] : []),
           ])))));
     };
@@ -1103,7 +1096,7 @@ export default class Todos extends View {
     const pickBar = () => {
       const open = picks.filter((x) => !x.done), folders = new Set(open.map((x) => x.folder));
       const allDone = picks.every((x) => x.done);
-      const act = (id, icon, label, fn, color, share) => h_flex().id(id).h(24).px(6).gap(5).items_center().rounded(5).cursor_pointer().text_size(12)
+      const act = (id, icon, label, fn, color, share) => h_flex().id(id).h(24).px(6).gap(5).items_center().rounded(4).cursor_pointer().text_size(12)
         .flex_none()
         .text_color(color ?? t.muted).hover((s) => s.bg(t.hover).text_color(color ?? t.foreground))
         .on_click((_e, cx) => { fn(cx); cx.notify(); })
@@ -1111,7 +1104,7 @@ export default class Todos extends View {
       const many = folders.size > 1, target = many ? null : this.runningIn([...folders][0])[0];
       return v_flex().px(8).pb(4).gap(4)
         // Top: how many, and Cancel on the right; below: the three actions.
-        .child(v_flex().px(6).py(4).gap(2).rounded(8).bg(t.accent + "26")
+        .child(v_flex().px(6).py(4).gap(2).rounded(4).bg(t.accent + "26")
           .child(h_flex().h(24).items_center()
             .child(div().flex_1().min_w(0).px(4).text_size(12).text_color(t.foreground).child(`${picks.length} selected`))
             .child(act("pick-clear", null, "Cancel", () => this.unpick(), t.dim)))
@@ -1131,15 +1124,15 @@ export default class Todos extends View {
     // hover a + that starts a to-do in it ("+topic " in the add box).
     const topicHead = (g, k) => {
       const open = !this.folded.has(g.id), hk = `topic:${g.id}`;
-      return h_flex().id(`topic-${k}`).h(26).flex_none().mt(k ? 8 : 2).px(8).gap(7).items_center().rounded(7).cursor_pointer()
-        .text_size(11.5).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
+      return h_flex().id(`topic-${k}`).h(26).flex_none().mt(k ? 8 : 2).px(8).gap(7).items_center().rounded(4).cursor_pointer()
+        .text_size(11).text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_hover((on, cx) => { this.hover = on ? hk : this.hover === hk ? null : this.hover; cx.notify(); })
         .on_click((_e, cx) => { if (g.n) { this.foldTopic(g.id); cx.notify(); } })
         .child(g.n ? svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none() : div().size(11).flex_none())
         .child(div().font_semibold().truncate().child(g.n ?? "No topic"))
         .child(div().text_color(t.dim).child(String(g.xs.length)))
         .child(div().flex_1())
-        .when(this.hover === hk && Boolean(g.n), (el) => el.child(div().id(`topic-add-${k}`).size(18).flex_none().flex().items_center().justify_center().rounded(4)
+        .when(this.hover === hk && Boolean(g.n), (el) => el.child(div().id(`topic-add-${k}`).size(18).flex_none().flex().items_center().justify_center().rounded(3)
           .hover((s) => s.bg(t.raised)).tooltip(`Add to ${g.n}`)
           .on_click((_e, cx) => { cx.stop_propagation(); const v = `${topicWord(g.n)} `; this.input.set_value(v); this.typed = v; this.sugOff = v; this.input.focus(); cx.notify(); })
           .child(svg("mods/workspace-chrome/plus.svg").size(10).text_color(t.muted))));
@@ -1152,18 +1145,18 @@ export default class Todos extends View {
     // tag with its icon (the one the tabs show when it's on) and name; shaded with
     // the name in the accent when on, plain and dim when off. A click switches it;
     // hover says what it does.
-    const toggle = (id, label, icon, on, tip, fn) => h_flex().id(`switch-${id}`).px(5).py(1).gap(4).flex_none().items_center().rounded(4).cursor_pointer()
-      .text_size(10.5).when(on, (el) => el.bg(t.raised).text_color(t.accent)).when(!on, (el) => el.text_color(t.dim))
-      .hover((s) => s.bg(t.hover).text_color(on ? t.accent : t.foreground))
+    const toggle = (id, label, icon, on, tip, fn) => h_flex().id(`switch-${id}`).px(5).py(1).gap(4).flex_none().items_center().rounded(3).cursor_pointer()
+      .text_size(11).when(on, (el) => el.bg(t.raised).text_color(t.foreground)).when(!on, (el) => el.text_color(t.dim))
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .tooltip(`${tip} (${on ? "on" : "off"}: click to turn ${on ? "off" : "on"})`)
       .on_click((_e, cx) => { fn(cx); cx.notify(); })
       .child(svg(icon).size(10).flex_none()).child(label);
-    const more = (id, label, fn) => div().id(id).px(5).py(2).rounded(4).cursor_pointer().text_size(11).text_color(t.dim)
+    const more = (id, label, fn) => div().id(id).px(5).py(2).rounded(3).cursor_pointer().text_size(11).text_color(t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { fn(); cx.notify(); }).child(label);
-    return v_flex().size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
+    return v_flex().size_full().min_h(0).rounded(6).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13)
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("To-do"))
-        .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${open.length} open`))
+        .child(div().px(5).py(1).rounded(3).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${open.length} open`))
         .child(div().flex_1())
         // Log and Sync for the project you're in (whichever tab shows).
         .when(hereOk, (el) => {
@@ -1171,9 +1164,9 @@ export default class Todos extends View {
           return el.child(toggle("log", "Log", "mods/todos/log.svg", o.log, `Log (${n}): agents add what you ask for to its list${o.sync ? " and TODO.md" : ""}`, (cx) => this.setOpt(l.folder, "log", !o.log, cx)))
             .child(toggle("link", "Sync", "mods/todos/sync.svg", o.sync, `Sync (${n}): its TODO.md follows the list`, (cx) => this.setOpt(l.folder, "sync", !o.sync, cx)));
         }))
-      .child(h_flex().flex_wrap().min_h(30).gap(2).px(8).pt(5).items_center().text_size(11.5)
+      .child(h_flex().flex_wrap().min_h(30).gap(2).px(8).pt(5).items_center().text_size(11)
         // The project you're in first, then All.
-        .when(hereOk, (el) => el.child(chip("here", this.name(this.here), hereOpen || null, this.color(this.here, t), Boolean(this.filter), () => this.setMode("here"))))
+        .when(hereOk, (el) => el.child(chip("here", this.name(this.here), hereOpen || null, null, Boolean(this.filter), () => this.setMode("here"))))
         .child(chip("all", "All", open.length, null, !this.filter, () => this.setMode("all"))))
       .child(v_flex().px(8).pt(4).pb(4)
         .on_key_down((e, cx) => {
@@ -1185,9 +1178,9 @@ export default class Todos extends View {
           else return;
           cx.notify();
         })
-        .child(Input.new(this.input).h(30).px(9).rounded(8).bg(t.raised).text_size(13).text_color(t.foreground))
-        .when(this.sugs.length > 0, (el) => el.child(v_flex().mt(3).p(3).rounded(7).border_1().border_color(t.border).bg(t.popover)
-          .children(this.sugs.map((g, i) => h_flex().id(`sug-${i}`).h(26).px(7).gap(7).items_center().rounded(5).cursor_pointer().text_size(12.5)
+        .child(Input.new(this.input).h(30).px(9).rounded(4).bg(t.raised).text_size(13).text_color(t.foreground))
+        .when(this.sugs.length > 0, (el) => el.child(v_flex().mt(3).p(3).rounded(4).border_1().border_color(t.border).bg(t.popover)
+          .children(this.sugs.map((g, i) => h_flex().id(`sug-${i}`).h(26).px(7).gap(7).items_center().rounded(4).cursor_pointer().text_size(12)
             .when(i === this.sugAt, (el) => el.bg(t.selected)).hover((x) => x.bg(t.hover))
             .on_click((_e, cx) => { this.sugAt = i; this.accept(cx); this.input.focus(); })
             .when(Boolean(g.color), (el) => el.child(div().size(6).flex_none().rounded(3).bg(g.color)))
@@ -1195,32 +1188,32 @@ export default class Todos extends View {
             .when(Boolean(g.hint), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(g.hint))))))))
       .when(picks.length > 0, (el) => el.child(pickBar()))
       // Agents don't know about the lists yet: one click sets them up.
-      .when(!this.ruleOk, (el) => el.child(h_flex().id("todo-setup").mx(8).mb(4).px(10).py(6).gap(8).items_center().rounded(8).cursor_pointer()
+      .when(!this.ruleOk, (el) => el.child(h_flex().id("todo-setup").mx(8).mb(4).px(10).py(6).gap(8).items_center().rounded(4).cursor_pointer()
         .bg(t.accent + "1f").hover((s) => s.bg(t.accent + "33")).text_size(12).text_color(t.foreground)
         .on_click((_e, cx) => this.setUpAgents(cx))
         .child(svg("mods/todos/bot.svg").size(13).flex_none().text_color(t.accent))
         .child(div().flex_1().min_w(0).child("Let agents keep these lists"))
-        .child(div().flex_none().text_size(11.5).text_color(t.accent).child("Set up"))))
+        .child(div().flex_none().text_size(11).text_color(t.accent).child("Set up"))))
       .child(v_flex().id("todo-scroll").flex_1().min_h(0).overflow_y_scrollbar().px(8).pb(8)
         .children(openRows)
         .when(!list.length, (el) => el.child(div().px(8).py(6).text_size(12).text_color(t.dim)
           .child(this.filter ? "Nothing left here" : `Nothing to do. New ones go to ${this.here ? this.name(this.here) : "this project"}.`)))
         .when(fromFile.items.length > 0, (el) => el
           .child(section("file", `From ${fromFile.file}`, fromFile.items.length, !this.fileFolded, () => { this.fileFolded = !this.fileFolded; },
-            div().id("take-all").px(5).rounded(4).cursor_pointer().hover((x) => x.bg(t.raised).text_color(t.foreground)).child("Add all")
+            div().id("take-all").px(5).rounded(3).cursor_pointer().hover((x) => x.bg(t.raised).text_color(t.foreground)).child("Add all")
               .on_click((_e, cx) => { cx.stop_propagation(); this.take(focusFolder, fromFile.items, cx); })))
-          .children(this.fileFolded ? [] : fromFile.items.flatMap((text, i) => [h_flex().id(`file-${i}`).min_h(30).px(8).gap(8).items_center().rounded(8).hover((x) => x.bg(t.hover))
+          .children(this.fileFolded ? [] : fromFile.items.flatMap((text, i) => [h_flex().id(`file-${i}`).min_h(30).px(8).gap(8).items_center().rounded(4).hover((x) => x.bg(t.hover))
             .on_hover((on, cx) => { const k = `file:${i}`; this.hover = on ? k : this.hover === k ? null : this.hover; cx.notify(); })
             .child(div().id(`take-${i}`).size(14).flex_none().rounded(7).border_1().border_color(t.input).cursor_pointer()
               .flex().items_center().justify_center().hover((x) => x.border_color(this.color(focusFolder, t)))
               .child(svg("mods/workspace-chrome/plus.svg").size(9).text_color(t.muted))
               .on_click((_e, cx) => this.take(focusFolder, [text], cx)))
             .child(div().flex_1().min_w(0).text_size(13).line_height("18px").text_color(t.muted).when(this.hover !== `file:${i}`, (el) => el.truncate()).when(this.hover === `file:${i}`, (el) => el.whitespace_normal().py(5)).child(text))
-            .when((this.hover === `file:${i}` || this.startFor === `file:${i}`) && this.agentChoices.length > 0, (el) => el.child(div().id(`fstart-${i}`).size(18).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+            .when((this.hover === `file:${i}` || this.startFor === `file:${i}`) && this.agentChoices.length > 0, (el) => el.child(div().id(`fstart-${i}`).size(18).flex_none().flex().items_center().justify_center().rounded(3).cursor_pointer()
               .when(this.startFor === `file:${i}`, (el) => el.bg(t.selected))
               .hover((x) => x.bg(t.raised)).on_click((_e, cx) => { this.pickOpen = false; this.startFor = this.startFor === `file:${i}` ? null : `file:${i}`; cx.notify(); })
               .child(svg("mods/todos/bot.svg").size(12).text_color(t.muted))))
-            .when(this.hover === `file:${i}`, (el) => el.child(div().id(`skip-${i}`).size(18).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+            .when(this.hover === `file:${i}`, (el) => el.child(div().id(`skip-${i}`).size(18).flex_none().flex().items_center().justify_center().rounded(3).cursor_pointer()
               .hover((x) => x.bg(t.raised)).tooltip(`Delete from ${fromFile.file ?? "TODO.md"}`).on_click((_e, cx) => this.dropFromFile(focusFolder, text, cx))
               .child(svg("mods/workspace-chrome/x.svg").size(11).text_color(t.muted)))),
             ...(this.startFor === `file:${i}` ? [starter({ text, folder: focusFolder }, (a, cx, running) => this.startFromFile(a, focusFolder, text, cx, running))] : [])])))
@@ -1228,7 +1221,7 @@ export default class Todos extends View {
         // delete the ticked ones of the projects shown, as `todo clear`.
         .when(done.length > 0, (el) => el
           .child(section("done", "Done", done.length, !this.doneFolded, () => { this.doneFolded = !this.doneFolded; },
-            div().id("done-clear").px(5).rounded(4).cursor_pointer().text_color(this.clearArmed ? t.ansi1 : t.dim).hover((s) => s.bg(t.raised).text_color(t.foreground))
+            div().id("done-clear").px(5).rounded(3).cursor_pointer().text_color(this.clearArmed ? t.ansi1 : t.dim).hover((s) => s.bg(t.raised).text_color(t.foreground))
               .on_click((_e, cx) => {
                 cx.stop_propagation();
                 if (!this.clearArmed) { this.clearArmed = true; cx.spawn(async (cx) => { await cx.sleep(3000); this.clearArmed = false; cx.notify(); }); }
