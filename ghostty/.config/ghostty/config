@@ -1,6 +1,7 @@
-theme = "light:Horizon Bright,dark:3024 Night"
+theme = "light:Horizon Bright,dark:Calm Dark"
 
-background-opacity = .90
+# Opaque: with transparency the wallpaper changes the black.
+background-opacity = 1
 background-blur = macos-glass-clear
 background-opacity-cells = true
 

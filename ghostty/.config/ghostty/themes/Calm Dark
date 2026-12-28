@@ -1,0 +1,23 @@
+# The same colours as Herdr (herdr/.config/herdr-app/themes/calm-dark.json) and SketchyBar.
+palette = 0=#454545
+palette = 1=#dc8c95
+palette = 2=#a6bd91
+palette = 3=#d8be87
+palette = 4=#96b2d7
+palette = 5=#b5a2ce
+palette = 6=#8cbdc3
+palette = 7=#e0e0e0
+palette = 8=#8c8c8c
+palette = 9=#f0a5ad
+palette = 10=#bad5a2
+palette = 11=#ead2a1
+palette = 12=#b0cbef
+palette = 13=#cbb7e6
+palette = 14=#a4d5db
+palette = 15=#f2f2f2
+background = #111111
+foreground = #e0e0e0
+cursor-color = #e0e0e0
+cursor-text = #111111
+selection-background = #33414f
+selection-foreground = #e0e0e0

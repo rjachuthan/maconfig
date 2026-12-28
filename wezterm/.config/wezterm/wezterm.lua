@@ -1,7 +1,8 @@
 -- Initialize Configuration
 local wezterm = require("wezterm")
 local config = wezterm.config_builder()
-local opacity = 0.85
+-- Opaque: with transparency the wallpaper changes the black.
+local opacity = 1
 
 -- Font
 config.font = wezterm.font_with_fallback({
@@ -15,7 +16,34 @@ config.font_size = 12
 config.line_height = 1.1
 
 -- Colors
-config.color_scheme = "Nucolors (terminal.sexy)"
+-- The same colours as Herdr (herdr/.config/herdr-app/themes/calm-dark.json) and SketchyBar.
+config.color_schemes = {
+	["Calm Dark"] = {
+		background = "#111111",
+		foreground = "#e0e0e0",
+		cursor_bg = "#e0e0e0",
+		cursor_border = "#e0e0e0",
+		cursor_fg = "#111111",
+		selection_bg = "#33414f",
+		selection_fg = "#e0e0e0",
+		split = "#262626",
+		ansi = { "#454545", "#dc8c95", "#a6bd91", "#d8be87", "#96b2d7", "#b5a2ce", "#8cbdc3", "#e0e0e0" },
+		brights = { "#8c8c8c", "#f0a5ad", "#bad5a2", "#ead2a1", "#b0cbef", "#cbb7e6", "#a4d5db", "#f2f2f2" },
+		tab_bar = {
+			background = "#000000",
+			active_tab = { bg_color = "#262626", fg_color = "#e0e0e0" },
+			inactive_tab = { bg_color = "#000000", fg_color = "#8f8f8f" },
+			inactive_tab_hover = { bg_color = "#1a1a1a", fg_color = "#e0e0e0" },
+			new_tab = { bg_color = "#000000", fg_color = "#8f8f8f" },
+			new_tab_hover = { bg_color = "#1a1a1a", fg_color = "#e0e0e0" },
+		},
+	},
+}
+config.color_scheme = "Calm Dark"
+config.window_frame = {
+	active_titlebar_bg = "#000000",
+	inactive_titlebar_bg = "#000000",
+}
 
 -- Shell (Windows: PowerShell 7+ instead of Windows PowerShell 5.1)
 if wezterm.target_triple:find("windows") then
