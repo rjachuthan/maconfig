@@ -14,16 +14,7 @@
       "autoApply": "calm-dark"
     },
     "statusLine": {
-      "separator": "none",
-      "layout": {
-        "left": [
-          "model_effort"
-        ],
-        "right": [
-          "context_pct"
-        ],
-        "secondary": []
-      }
+      "enabled": false
     },
     "compatibility": {
       "allowCorePatches": true
