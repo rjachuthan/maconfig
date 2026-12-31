@@ -259,6 +259,9 @@ export const PROVIDERS = [
   { id: "copilot", name: "Copilot", icon: "copilot", tint: "#a371f7", key: "copilot.usage", read: copilot },
 ];
 export const KEY = PROVIDERS[0].key;
+export const TAB = "usage.tab";
+// Selected Copilot account when gh has more than one login.
+export const ACCOUNT = "usage.copilot.account";
 
 // Automatic refreshes skip a provider checked in the last 45s (reloads, bursts of
 // notifications: the endpoints rate-limit); the popup's refresh button forces one.

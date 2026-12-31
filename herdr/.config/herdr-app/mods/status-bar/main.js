@@ -5,7 +5,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, agents, theme, shared, props, openOverlay, checking, layout } from "herdr";
-import { KEY, PROVIDERS, refreshAll, until, color } from "./usage.js";
+import { PROVIDERS, TAB, ACCOUNT, refreshAll, until, color } from "./usage.js";
 import { UsagePopup, POPUP } from "./popup.js";
 
 const EVERY = 5 * 60000;
@@ -56,10 +56,14 @@ class StatusBar {
   }
 
   agentUsage(t) {
-    const u = shared(KEY);
-    const bar = l => div().w(22).h(4).rounded(2).bg(t.border).child(div().h_full().rounded(2).bg(color(t, l, PROVIDERS[0].tint)).w(Math.max(l.percent ? 2 : 0, Math.min(22, l.percent * 0.22))));
-    // The bar shows the session only; the weekly limits are in the popup.
-    const l = u?.limits?.find(x => x.kind === "session") ?? u?.limits?.[0];
+    const p = PROVIDERS.find(x => x.id === shared(TAB)) ?? PROVIDERS[0];
+    let u = shared(p.key) ?? {};
+    const list = u.accounts?.length > 1 ? u.accounts : null;
+    const acct = list && (list.find(a => a.login === shared(ACCOUNT)) ?? list.find(a => !a.error) ?? list[0]);
+    if (acct) u = { ...u, plan: null, limits: null, section: null, error: null, ...acct };
+    const bar = l => div().w(22).h(4).rounded(2).bg(t.border).child(div().h_full().rounded(2).bg(color(t, l, p.tint)).w(Math.max(l.percent ? 2 : 0, Math.min(22, l.percent * 0.22))));
+    // Show the 5-hour session limit when present; otherwise show the first limit.
+    const l = u?.limits?.find(x => x.kind === "session" || x.window === "5h") ?? u?.limits?.[0];
     return h_flex().id("agent-usage").h(20).px(6).gap(7).items_center().rounded(4).cursor_pointer()
       .hover(s => s.bg(t.hover).text_color(t.foreground))
       .tooltip("Agent usage")
@@ -68,11 +72,13 @@ class StatusBar {
         cx.stop_propagation();
         openOverlay({ mod: "status-bar", kind: "popup", ...POPUP, props: { role: "usage" }, at: anchor(e) });
       })
-      .child(image("mods/status-bar/claude.svg").w(13).h(13).flex_none())
+      .child(p.colored
+        ? image(`mods/status-bar/${p.icon}.svg`).w(13).h(13).flex_none()
+        : svg(`mods/status-bar/${p.icon}.svg`).size(13).flex_none().text_color(t.muted))
       .when(!l, el => el.child(div().text_color(t.dim).child(u?.error && !u?.loading ? "—" : "…")))
       .when(Boolean(l), el => el.child(bar(l))
-        .child(div().text_color(l.percent >= 70 ? color(t, l, PROVIDERS[0].tint) : t.muted).child(`${l.percent}%`))
-        .child(div().text_color(t.dim).child(until(l.resets))))
+        .child(div().text_color(l.percent >= 70 ? color(t, l, p.tint) : t.muted).child(`${l.percent}%`))
+        .when(Boolean(l.resets), el => el.child(div().text_color(t.dim).child(until(l.resets)))))
       // Numbers kept from before a failed refresh: a dot says they may be old.
       .when(Boolean(u?.error && l), el => el.child(div().size(5).rounded_full().bg(t.working)));
   }

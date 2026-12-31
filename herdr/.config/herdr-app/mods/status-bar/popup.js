@@ -5,13 +5,10 @@
 import { div, svg, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { theme, shared, setShared, exec, window, closeOverlay, props } from "herdr";
-import { PROVIDERS, refresh, until, ago, color } from "./usage.js";
+import { PROVIDERS, TAB, ACCOUNT, refresh, until, ago, color } from "./usage.js";
 
 export const POPUP = { width: 360, height: 512 };
 const PAD = 14, INNER = POPUP.width - PAD * 2;
-const TAB = "usage.tab";
-// The Copilot account picked when gh has more than one; the last one picked opens next time.
-const ACCOUNT = "usage.copilot.account";
 const PAGES = {
   claude: ["claude.ai", "https://claude.ai/settings/usage"],
   agy: ["antigravity.google", "https://antigravity.google"],
