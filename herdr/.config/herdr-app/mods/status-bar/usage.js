@@ -196,11 +196,65 @@ async function copilot() {
 
 const failed = status => (status === 429 ? "Rate limited, trying again later" : `Usage request failed (${status})`);
 
+// ── AGY (Google Antigravity): quota from `agy usage --json`.
+const AGY_ORDER = { "5h": 0, weekly: 1 };
+const agyPrefix = name => (/gemini/i.test(name) ? "Gemini" : /claude.*gpt/i.test(name) ? "Claude & GPT" : name);
+
+export function agyLimits(data) {
+  const out = [];
+  for (const g of Array.isArray(data?.groups) ? data.groups : []) {
+    const prefix = agyPrefix(g.name ?? "Models");
+    const buckets = [...(Array.isArray(g.buckets) ? g.buckets : [])]
+      .sort((a, b) => (AGY_ORDER[a.window] ?? 2) - (AGY_ORDER[b.window] ?? 2));
+    for (const b of buckets) {
+      const rem = typeof b.remaining_fraction === "number" ? b.remaining_fraction : 1;
+      const win = b.window === "5h" ? "5-hour" : b.window === "weekly" ? "Weekly" : (b.name ?? "Usage");
+      out.push({
+        kind: b.id ?? b.window ?? "usage",
+        window: b.window ?? null,
+        label: b.window === "5h" ? "5h" : b.window === "weekly" ? "wk" : win,
+        name: `${prefix} · ${win}`,
+        percent: Math.max(0, Math.min(100, Math.round((1 - rem) * 100))),
+        severity: rem <= 0 ? "reached" : "normal",
+        resets: b.reset_time ?? null,
+      });
+    }
+  }
+  return out;
+}
+
+async function agyExec() {
+  for (const bin of [`${home()}/.local/bin/agy`, "agy"]) {
+    try { return await exec(bin, ["usage", "--json"], { timeout: 25000 }); }
+    catch {}
+  }
+  return null;
+}
+
+async function agy() {
+  const r = await agyExec();
+  if (!r) return { error: "agy is not installed" };
+  if (r.code !== 0) {
+    const msg = (r.stderr || r.stdout || "").trim();
+    if (/login|sign.?in|auth|credential/i.test(msg)) return { error: "Not signed in to AGY: run agy login" };
+    return { error: msg ? msg.split("\n")[0] : "Usage request failed" };
+  }
+  const body = JSON.parse(r.stdout);
+  const data = body?.command?.data;
+  if (body?.status !== "SUCCESS" || !data) return { error: "Usage data is not available" };
+  return {
+    plan: null,
+    limits: agyLimits(data),
+    section: null,
+  };
+}
+
 // The popup's tabs, in order. `key`: where each one's result is kept; `icon`: the
 // company's mark (Lobe Icons, @lobehub/icons-static-svg 1.101.0); `colored`: drawn
 // in its own colors; `tint`: its bars.
 export const PROVIDERS = [
   { id: "claude", name: "Claude", icon: "claude", colored: true, tint: "#d97757", key: "claude.usage", read: claude },
+  { id: "agy", name: "AGY", icon: "agy", colored: true, tint: "#3186ff", key: "agy.usage", read: agy },
   { id: "codex", name: "Codex", icon: "codex", colored: true, tint: "#7b8cff", key: "codex.usage", read: codex },
   { id: "copilot", name: "Copilot", icon: "copilot", tint: "#a371f7", key: "copilot.usage", read: copilot },
 ];

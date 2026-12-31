@@ -1,5 +1,5 @@
-// The usage popup, opened from the status bar's Claude chip: one tab per
-// provider (Claude, Codex, Copilot); the last one picked opens next time.
+// The agent usage popup, opened from the status bar's Agent usage chip: one tab per
+// provider (Claude, AGY, Codex, Copilot); the last one picked opens next time.
 // Every tab has the same frame and the same size: header, limits, one list of
 // facts, and the link pinned to the bottom, so switching never jumps or clips.
 import { div, svg, image } from "gpui-kit";
@@ -14,6 +14,7 @@ const TAB = "usage.tab";
 const ACCOUNT = "usage.copilot.account";
 const PAGES = {
   claude: ["claude.ai", "https://claude.ai/settings/usage"],
+  agy: ["antigravity.google", "https://antigravity.google"],
   codex: ["chatgpt.com", "https://chatgpt.com/codex/settings/usage"],
   copilot: ["github.com", "https://github.com/settings/copilot/features"],
 };
@@ -44,7 +45,7 @@ export class UsagePopup {
     return h_flex().p(3).gap(2).rounded(4).bg(t.input).border(1).border_color(t.border).flex_none()
       .children(PROVIDERS.map(p => {
         const on = p.id === current.id;
-        return h_flex().id(`usage-tab-${p.id}`).flex_1().h(28).gap(7).items_center().justify_center().rounded(4).cursor_pointer()
+        return h_flex().id(`usage-tab-${p.id}`).flex_1().h(28).gap(5).items_center().justify_center().rounded(4).cursor_pointer()
           .text_size(12).text_color(on ? t.foreground : t.muted)
           .when(on, el => el.bg(t.raised).font_semibold())
           .when(!on, el => el.hover(s => s.bg(t.hover).text_color(t.foreground)))

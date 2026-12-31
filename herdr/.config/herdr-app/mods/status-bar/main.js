@@ -1,5 +1,5 @@
-// cloned_from: workspace-status (herdr-app 0.1.16); changes: Claude usage chip at the
-// right edge, opening the usage popup (props.role === "usage": Claude, Codex, Copilot);
+// cloned_from: workspace-status (herdr-app 0.1.16); changes: Agent usage chip at the
+// right edge, opening the usage popup (props.role === "usage": Claude, AGY, Codex, Copilot);
 // icons stay in mods/workspace-chrome/. This computer, the agent count and the palette key are
 // left out: the sidebar shows them.
 import { View, div, svg, image } from "gpui-kit";
@@ -55,14 +55,14 @@ class StatusBar {
     cx.timer.every(60000, cx => cx.notify());
   }
 
-  usage(t) {
+  agentUsage(t) {
     const u = shared(KEY);
     const bar = l => div().w(22).h(4).rounded(2).bg(t.border).child(div().h_full().rounded(2).bg(color(t, l, PROVIDERS[0].tint)).w(Math.max(l.percent ? 2 : 0, Math.min(22, l.percent * 0.22))));
     // The bar shows the session only; the weekly limits are in the popup.
     const l = u?.limits?.find(x => x.kind === "session") ?? u?.limits?.[0];
-    return h_flex().id("claude-usage").h(20).px(6).gap(7).items_center().rounded(4).cursor_pointer()
+    return h_flex().id("agent-usage").h(20).px(6).gap(7).items_center().rounded(4).cursor_pointer()
       .hover(s => s.bg(t.hover).text_color(t.foreground))
-      .tooltip("Claude usage")
+      .tooltip("Agent usage")
       // Anchored above the chip, its left edge on the chip's, wherever the press was.
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
@@ -88,9 +88,9 @@ class StatusBar {
       .when(Boolean(space?.branch), el => el.child(label("branch", space.branch)))
       .when(needs > 0, el => el.child(h_flex().gap(6).items_center().text_color(t.blocked)
         .child(div().size(6).rounded(3).bg(t.blocked)).child(`${needs} ${needs === 1 ? "needs" : "need"} you`)))
-      // The spacer pushes the usage chip to the right edge.
+      // The spacer pushes the agent usage chip to the right edge.
       .child(div().flex_1())
-      .child(this.usage(t));
+      .child(this.agentUsage(t));
   }
 }
 
